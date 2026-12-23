@@ -25,8 +25,14 @@ export function loadConfig(overrides = {}) {
     host,
     staticDir: staticDir ? resolve(staticDir) : '',
     maxPlayers: overrides.maxPlayers ?? intEnv('MP_MAX_PLAYERS', 32, 2, 32),
+    maxTotalPlayers: overrides.maxTotalPlayers ?? intEnv('MP_MAX_TOTAL_PLAYERS', 32, 2, 1000),
     snapshotHz: overrides.snapshotHz ?? intEnv('MP_SNAPSHOT_HZ', 15, 5, 30),
     adminToken: (overrides.adminToken ?? (process.env.MP_ADMIN_TOKEN || '')).trim(),
+    accessKeyRecord: overrides.accessKeyRecord ?? {
+      salt: 'e3842f3b010e23f83e4f4d0027cdf715',
+      hash: '01335aee9f01941f9fc700bb3dffaeebcc9ff8868802b8847f53c3cd73e10769',
+      algo: 'scrypt',
+    },
     allowedOrigins,
     creatorKeysJson: (overrides.creatorKeysJson ?? (process.env.STRADA_CREATOR_KEYS_JSON || '')).trim(),
     creatorKeysFile: overrides.creatorKeysFile !== undefined

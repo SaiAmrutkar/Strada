@@ -27,8 +27,8 @@ export function setTouch(root,p){
   root.dataset.contrast=p.contrast??1
 }
 export function steeringAt(position,reach){
-  const x=clamp(position/([.54,.715,.89][reach]??.715),-1,1)
-  return Math.sign(x)*Math.pow(clamp((Math.abs(x)-.048)/.952,0,1),1.35)
+  const x=clamp(position/([.48,.62,.78][reach]??.62),-1,1)
+  return Math.sign(x)*Math.pow(clamp((Math.abs(x)-.02)/.98,0,1),1.05)
 }
 const pedalGroup=['throttle','brake']
 const steerGroup=['right','left']

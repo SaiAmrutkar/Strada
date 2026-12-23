@@ -173,7 +173,7 @@ test('Private room creation enforces creator keys, generates unique readable cod
 })
 
 test('Quick Match groups up to 32 players in one track and overflows player 33 into a second room', async t => {
-  const { info } = await makeServer(t, { maxPlayers: 32, snapshotHz: 15 })
+  const { info } = await makeServer(t, { maxPlayers: 32, maxTotalPlayers: 64, snapshotHz: 15 })
   const clients = []
   t.after(() => clients.forEach(c => c.ws.close()))
 

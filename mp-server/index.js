@@ -5,7 +5,7 @@ import { extname, resolve, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { WebSocketServer } from 'ws'
 import { loadConfig } from './config.js'
-import { CreatorKeyStore } from './keys.js'
+import { CreatorKeyStore, verifyKeyRecordAsync } from './keys.js'
 import { RoomManager } from './rooms.js'
 
 const MIME = {
@@ -178,6 +178,23 @@ export function createMultiplayerServer(overrides = {}) {
         publicRooms: s.publicRooms,
         snapshotHz: s.snapshotHz,
       }, corsOrigin)
+    }
+
+    if (url.pathname === '/api/mp/access/verify' && req.method === 'POST') {
+      if (origin && !isAllowedOrigin(origin, req.headers.host, config.allowedOrigins)) {
+        return sendJson(res, 403, { valid: false, error: 'Origin rejected.' })
+      }
+      const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown').split(',')[0].trim()
+      if (!verifyLimiter.allow(ip)) {
+        return sendJson(res, 429, { valid: false, error: 'Too many attempts. Wait a minute and try again.' }, corsOrigin)
+      }
+      let body
+      try { body = await readJsonBody(req) } catch { return sendJson(res, 400, { valid: false, error: 'Invalid request.' }, corsOrigin) }
+      const ok = await verifyKeyRecordAsync(body?.passcode, config.accessKeyRecord)
+      if (!ok) {
+        return sendJson(res, 403, { valid: false, error: 'Incorrect access password.' }, corsOrigin)
+      }
+      return sendJson(res, 200, { valid: true }, corsOrigin)
     }
 
     if (url.pathname === '/api/mp/keys/verify' && req.method === 'POST') {

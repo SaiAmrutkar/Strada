@@ -226,8 +226,17 @@ export class RoomManager {
     if (existing) this.leave(ws, { silent: false, forceRemove: true })
   }
 
+  totalPlayerCount() {
+    let n = 0
+    for (const r of this.rooms.values()) n += r.players.size
+    return n
+  }
+
   async createPrivateRoom(ws, msg, now = Date.now()) {
     this.ensureUnbound(ws)
+    if (this.totalPlayerCount() >= this.config.maxTotalPlayers) {
+      return this.send(ws, { t: 'err', code: 'full', message: `Server is at capacity (${this.config.maxTotalPlayers} players combined).` })
+    }
     if (this.rooms.size >= this.config.maxPrivateRooms + this.config.maxPublicRooms) {
       return this.send(ws, { t: 'err', code: 'capacity', message: 'Server room capacity reached. Try again shortly.' })
     }
@@ -299,6 +308,9 @@ export class RoomManager {
     if (room.players.size >= this.config.maxPlayers) {
       return this.send(ws, { t: 'err', code: 'full', message: `Room ${code} is full (${this.config.maxPlayers}/${this.config.maxPlayers}).` })
     }
+    if (this.totalPlayerCount() >= this.config.maxTotalPlayers) {
+      return this.send(ws, { t: 'err', code: 'full', message: `Server is at capacity (${this.config.maxTotalPlayers} players combined).` })
+    }
     const slot = this.allocateSlot(room)
     if (slot < 0) {
       return this.send(ws, { t: 'err', code: 'full', message: 'Room is full.' })
@@ -323,6 +335,9 @@ export class RoomManager {
 
   quickMatch(ws, msg, now = Date.now()) {
     this.ensureUnbound(ws)
+    if (this.totalPlayerCount() >= this.config.maxTotalPlayers) {
+      return this.send(ws, { t: 'err', code: 'full', message: `Server is at capacity (${this.config.maxTotalPlayers} players combined).` })
+    }
     // Prefer the most populated non-full public room so players drive together!
     let target = null
     for (const room of this.rooms.values()) {

@@ -36,6 +36,10 @@ export class MultiplayerController {
     this.creatorKey = ''
     this.unlockedKey = null  // { label, remaining, expiresAt }
     this.joinCode = ''
+    this.accessUnlocked = !this.online || (() => {
+      try { return sessionStorage.getItem('strada-access-ok') === '1' } catch { return false }
+    })()
+    this.accessPass = ''
     this.notice = ''
     this.noticeTone = 'info' // 'info' | 'warn' | 'ok'
     this.searchState = ''    // '' | 'searching' | 'connecting' | 'loading' | 'connected'
@@ -510,6 +514,28 @@ export class MultiplayerController {
 
   async act(name, step = 1) {
     const a = this.app
+    if (name === 'unlock-access') {
+      const el = $('mpAccessPass')
+      const pass = (el?.value ?? this.accessPass).trim()
+      this.accessPass = pass
+      if (!pass) { this.setNotice('Enter the access password.', 'warn'); el?.focus(); return }
+      this.busy = true
+      this.notice = 'Checking access…'
+      this.noticeTone = 'info'
+      this.refreshPage()
+      const res = await this.client.verifyAccessPass(pass)
+      this.busy = false
+      if (!res.valid) {
+        this.setNotice(res.error || 'Incorrect access password.', 'warn')
+        return
+      }
+      this.accessUnlocked = true
+      this.accessPass = ''
+      this.notice = ''
+      try { sessionStorage.setItem('strada-access-ok', '1') } catch {}
+      this.refreshPage()
+      return
+    }
     if (name === 'open-quick') { await this.startQuickMatch(); return }
     if (name === 'open-private') {
       this.notice = ''
@@ -589,6 +615,14 @@ export class MultiplayerController {
     }
 
     if (page === 'mpHub') {
+      if (this.online && !this.accessUnlocked) {
+        return `<div class="stack homeTitleBody">${noticeHtml}` +
+          `<p class="homeSubtitle">Private Preview · Access Required</p>` +
+          `<div class="homeNav">` +
+          `<input id="mpAccessPass" class="mpInput homePassInput" type="password" placeholder="Enter access password" autocomplete="off" spellcheck="false" maxlength="80" value="${esc(this.accessPass)}">` +
+          row('unlock-access', this.busy ? 'Checking…' : 'Enter STRADA', 'duoKey', true) +
+          `</div></div>`
+      }
       const statusText = this.serverStatus?.online
         ? `${this.serverStatus.activePlayers} online · up to ${this.serverStatus.maxPlayers} drivers`
         : 'Passo Sera · Up to 32 drivers'
@@ -711,6 +745,16 @@ export class MultiplayerController {
   }
 
   bind() {
+    const accessInput = $('mpAccessPass')
+    if (accessInput) {
+      accessInput.addEventListener('keydown', e => {
+        if (e.key === 'Enter') { e.preventDefault(); this.act('unlock-access') }
+        if (e.key === 'Escape') { e.preventDefault(); accessInput.blur() }
+      })
+      accessInput.addEventListener('input', () => {
+        this.accessPass = accessInput.value
+      })
+    }
     const codeInput = $('mpRoomCode')
     if (codeInput) {
       codeInput.addEventListener('keydown', e => {

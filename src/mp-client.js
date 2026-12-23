@@ -106,6 +106,29 @@ export class MpClient {
     }
   }
 
+  async verifyAccessPass(passcode) {
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), 6000)
+    try {
+      const res = await fetch(`${this.apiBase}/api/mp/access/verify`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        cache: 'no-store',
+        signal: controller.signal,
+        body: JSON.stringify({ passcode }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok || !data.valid) {
+        return { valid: false, error: data.error || 'Incorrect access password.' }
+      }
+      return data
+    } catch {
+      return { valid: false, error: 'Could not verify access password.' }
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+
   async verifyCreatorKey(creatorKey) {
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), 6000)
