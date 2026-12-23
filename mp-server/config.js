@@ -26,9 +26,9 @@ export function loadConfig(overrides = {}) {
     staticDir: staticDir ? resolve(staticDir) : '',
     maxPlayers: overrides.maxPlayers ?? intEnv('MP_MAX_PLAYERS', 32, 2, 32),
     snapshotHz: overrides.snapshotHz ?? intEnv('MP_SNAPSHOT_HZ', 15, 5, 30),
-    adminToken: overrides.adminToken ?? (process.env.MP_ADMIN_TOKEN || ''),
+    adminToken: (overrides.adminToken ?? (process.env.MP_ADMIN_TOKEN || '')).trim(),
     allowedOrigins,
-    creatorKeysJson: overrides.creatorKeysJson ?? (process.env.STRADA_CREATOR_KEYS_JSON || ''),
+    creatorKeysJson: (overrides.creatorKeysJson ?? (process.env.STRADA_CREATOR_KEYS_JSON || '')).trim(),
     creatorKeysFile: overrides.creatorKeysFile !== undefined
       ? overrides.creatorKeysFile
       : (process.env.STRADA_CREATOR_KEYS_FILE || resolve('mp-server/data/creator-keys.json')),

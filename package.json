@@ -13,6 +13,7 @@
     "verify:shaders": "node tools/glsl.mjs",
     "test": "node --test --test-concurrency=1 tests/*.test.js",
     "mp": "node mp-server/index.js",
+    "start": "node mp-server/index.js",
     "mp:test": "node --test tests/multiplayer.test.js",
     "mp:loadtest": "node tools/loadtest-32.mjs",
     "mp:keys": "node tools/mp-keys.mjs"

@@ -206,7 +206,9 @@ export class CreatorKeyStore {
 
 function parseRecords(raw) {
   try {
-    const parsed = JSON.parse(raw)
+    const cleaned = String(raw || '').replace(/^\uFEFF/, '').trim()
+    if (!cleaned) return []
+    const parsed = JSON.parse(cleaned)
     if (!Array.isArray(parsed)) return []
     return parsed.map(normalizeRecord).filter(Boolean)
   } catch {

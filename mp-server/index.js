@@ -25,6 +25,15 @@ const MIME = {
   '.bin': 'application/octet-stream',
   '.car': 'application/octet-stream',
   '.gz': 'application/gzip',
+  '.ico': 'image/x-icon',
+  '.wasm': 'application/wasm',
+  '.woff': 'font/woff',
+  '.txt': 'text/plain; charset=utf-8',
+  '.webmanifest': 'application/manifest+json',
+}
+
+function logJson(severity, message, extra = {}) {
+  console.log(JSON.stringify({ severity, message, ts: new Date().toISOString(), ...extra }))
 }
 
 function sendJson(res, status, obj, originHeader = '') {
@@ -127,7 +136,12 @@ export function createMultiplayerServer(overrides = {}) {
   const staticPrefix = staticRoot ? staticRoot + sep : ''
 
   const server = createServer(async (req, res) => {
-    const url = new URL(req.url || '/', `http://${req.headers.host || '127.0.0.1'}`)
+    let url
+    try {
+      url = new URL(req.url || '/', `http://${req.headers.host || '127.0.0.1'}`)
+    } catch {
+      res.writeHead(400); res.end('Bad request'); return
+    }
     const origin = req.headers.origin || ''
     const corsOrigin = origin && isAllowedOrigin(origin, req.headers.host, config.allowedOrigins) ? origin : ''
 
@@ -236,15 +250,45 @@ export function createMultiplayerServer(overrides = {}) {
       const stat = statSync(target)
       const ext = extname(target).toLowerCase()
       const isHtml = ext === '.html'
-      res.writeHead(200, {
+      const isHashedAsset = reqPath.startsWith('/assets/')
+      const cacheControl = isHtml
+        ? 'no-cache'
+        : isHashedAsset
+          ? 'public, max-age=31536000, immutable'
+          : 'public, max-age=86400'
+      const baseHeaders = {
         'Content-Type': MIME[ext] || 'application/octet-stream',
-        'Content-Length': stat.size,
-        'Cache-Control': isHtml ? 'no-cache' : 'public, max-age=86400',
+        'Cache-Control': cacheControl,
+        'Accept-Ranges': 'bytes',
         'X-Content-Type-Options': 'nosniff',
         'Referrer-Policy': 'no-referrer',
-      })
+      }
+      const rangeHeader = req.headers.range
+      if (rangeHeader && /^bytes=\d*-\d*$/.test(rangeHeader)) {
+        const [startStr, endStr] = rangeHeader.slice(6).split('-')
+        const start = startStr ? Number.parseInt(startStr, 10) : 0
+        const end = endStr ? Math.min(stat.size - 1, Number.parseInt(endStr, 10)) : stat.size - 1
+        if (Number.isNaN(start) || Number.isNaN(end) || start > end || start >= stat.size) {
+          res.writeHead(416, { 'Content-Range': `bytes */${stat.size}` })
+          res.end()
+          return
+        }
+        res.writeHead(206, {
+          ...baseHeaders,
+          'Content-Range': `bytes ${start}-${end}/${stat.size}`,
+          'Content-Length': end - start + 1,
+        })
+        if (req.method === 'HEAD') { res.end(); return }
+        const stream = createReadStream(target, { start, end })
+        stream.on('error', () => { if (!res.destroyed) res.destroy() })
+        stream.pipe(res)
+        return
+      }
+      res.writeHead(200, { ...baseHeaders, 'Content-Length': stat.size })
       if (req.method === 'HEAD') { res.end(); return }
-      createReadStream(target).pipe(res)
+      const stream = createReadStream(target)
+      stream.on('error', () => { if (!res.destroyed) res.destroy() })
+      stream.pipe(res)
       return
     }
 
@@ -258,7 +302,14 @@ export function createMultiplayerServer(overrides = {}) {
   })
 
   server.on('upgrade', (req, socket, head) => {
-    const url = new URL(req.url || '/', `http://${req.headers.host || '127.0.0.1'}`)
+    let url
+    try {
+      url = new URL(req.url || '/', `http://${req.headers.host || '127.0.0.1'}`)
+    } catch {
+      socket.write('HTTP/1.1 400 Bad Request\r\n\r\n')
+      socket.destroy()
+      return
+    }
     if (url.pathname !== '/ws') {
       socket.write('HTTP/1.1 404 Not Found\r\n\r\n')
       socket.destroy()
@@ -331,13 +382,31 @@ export function createMultiplayerServer(overrides = {}) {
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
   const app = createMultiplayerServer()
   const info = await app.listen()
-  console.log(`STRADA Multiplayer server listening on ${info.origin} (WS: /ws, max ${app.config.maxPlayers} players/room, ${app.config.snapshotHz} Hz)`)
-  console.log(`Creator keys loaded: ${app.keyStore.count} (${app.config.creatorKeysJson ? 'env STRADA_CREATOR_KEYS_JSON' : app.config.creatorKeysFile})`)
-  console.log(`Static directory: ${app.config.staticDir || 'disabled'}`)
-  const shutdown = async () => {
+  const keysSource = app.config.creatorKeysJson ? 'env:STRADA_CREATOR_KEYS_JSON' : app.config.creatorKeysFile
+  logJson('INFO', 'STRADA Multiplayer server started', {
+    origin: info.origin,
+    wsPath: '/ws',
+    maxPlayers: app.config.maxPlayers,
+    snapshotHz: app.config.snapshotHz,
+    keysConfigured: app.keyStore.count,
+    keysSource,
+    adminEnabled: Boolean(app.config.adminToken),
+    staticDir: app.config.staticDir || 'disabled',
+  })
+  if (app.keyStore.count === 0) {
+    logJson('WARNING', 'No creator keys configured; private room creation will reject all keys until STRADA_CREATOR_KEYS_JSON or STRADA_CREATOR_KEYS_FILE is set.')
+  }
+  let closing = false
+  const shutdown = async sig => {
+    if (closing) return
+    closing = true
+    logJson('INFO', 'Shutting down server', { signal: sig })
+    const force = setTimeout(() => process.exit(0), 8000)
+    force.unref?.()
     await app.close()
+    clearTimeout(force)
     process.exit(0)
   }
-  process.on('SIGINT', shutdown)
-  process.on('SIGTERM', shutdown)
+  process.on('SIGINT', () => shutdown('SIGINT'))
+  process.on('SIGTERM', () => shutdown('SIGTERM'))
 }

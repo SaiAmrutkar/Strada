@@ -558,6 +558,9 @@ export class RoomManager {
       const raw = JSON.stringify({ t: 'snap', ts: now, p: batch })
       for (const p of room.players.values()) {
         if (!p.connected || !p.ws) continue
+        // Backpressure guard: drop non-critical snapshot for severely stalled sockets
+        // so one slow link cannot stall or bloat memory for a 32-player room.
+        if (p.ws.bufferedAmount > 262_144) continue
         this.send(p.ws, raw)
       }
     }
