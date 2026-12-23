@@ -148,6 +148,8 @@ export class Menu {
       this.orbit=photoView(this.photoIndex,this.app.state.carId)
     }else if(page==='garage'||page==='workshop'){
       if(!this.orbit?.garage)this.orbit={azimuth:.759,pitch:.205,radius:7.78,height:.66,fov:37,shift:.193,garage:true}
+    }else if(page==='mpHub'){
+      this.orbit={azimuth:.62,pitch:.16,radius:5.4,height:.82,fov:44,shift:-.22}
     }else if(page==='finish'){
       this.orbit={azimuth:-.412,pitch:.176,radius:5.72,height:1.04,fov:46,shift:.186,finish:true}
     }else this.orbit={azimuth:.137,pitch:.246,radius:5.89,height:.966,fov:43,shift:.194}

@@ -334,29 +334,31 @@
   display: none;
 }
 
-/* Zelda-style centered cinematic Title / Home Screen */
+/* Racing-style Title / Home Screen: hero car on the left, clean menu on the right */
 #overlay.mpHub {
-  background: radial-gradient(ellipse at center, #060b1024 0%, #050a1080 65%, #04080dc7 100%);
+  background: linear-gradient(90deg, transparent 0%, transparent 40%, #050a108f 68%, #04080ee8 100%);
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-end;
   justify-content: center;
-  text-align: center;
+  text-align: right;
+  padding-right: clamp(24px, 6vw, 96px);
+  box-sizing: border-box;
 }
 #overlay.mpHub:before {
   display: none;
 }
 #overlay.mpHub .panel {
-  width: min(92vw, 440px);
-  padding: 24px 16px;
+  width: min(88vw, 380px);
+  padding: 24px 0;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  text-align: center;
+  align-items: flex-end;
+  text-align: right;
 }
 #overlay.mpHub .brand {
   display: flex;
-  justify-content: center;
+  justify-content: flex-end;
   margin-bottom: 6px;
   filter: drop-shadow(0 6px 24px #000b);
 }
@@ -364,8 +366,8 @@
   display: none;
 }
 #overlay.mpHub .homeSubtitle {
-  margin: 0 0 26px;
-  font-size: clamp(13px, 1.5vh, 16px);
+  margin: 0 0 24px;
+  font-size: clamp(12px, 1.4vh, 15px);
   letter-spacing: .16em;
   text-transform: uppercase;
   color: #e8eef4d8;
@@ -383,14 +385,17 @@
   width: 100%;
 }
 #overlay.mpHub .homeNav .row {
-  justify-content: center;
-  text-align: center;
+  justify-content: flex-end;
+  text-align: right;
   border-left: 0;
-  border-radius: 999px;
+  border-right: 3px solid transparent;
+  border-radius: 6px;
   min-height: 46px;
-  padding: 0 22px;
-  background: #0a10178c;
-  border: 1px solid #e6f2ff2e;
+  padding: 0 20px;
+  background: #0a101799;
+  border-top: 1px solid #e6f2ff24;
+  border-bottom: 1px solid #e6f2ff24;
+  border-left: 1px solid #e6f2ff24;
   backdrop-filter: blur(6px);
   text-shadow: 0 1px 4px #000a;
 }
