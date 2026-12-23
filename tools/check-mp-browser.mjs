@@ -125,10 +125,11 @@ try {
   ])
 
   // Wait for live state snapshots AND a SwiftShader render frame to place peer in s.nearby & trafficPool
+  // (SwiftShader software WebGL takes ~15-40s to render the first live driving frame across 2 tabs.)
   try {
     await Promise.all([
-      pageA.waitForFunction(() => window.state.nearby.some(t => t.multi) && [...window.game.trafficPool.keys()].some(t => t.multi), null, { timeout: 30000 }),
-      pageB.waitForFunction(() => window.state.nearby.some(t => t.multi) && [...window.game.trafficPool.keys()].some(t => t.multi), null, { timeout: 30000 }),
+      pageA.waitForFunction(() => window.state.nearby.some(t => t.multi) && [...window.game.trafficPool.keys()].some(t => t.multi), null, { timeout: 90000 }),
+      pageB.waitForFunction(() => window.state.nearby.some(t => t.multi) && [...window.game.trafficPool.keys()].some(t => t.multi), null, { timeout: 90000 }),
     ])
   } catch (e) {
     const diagA = await pageA.evaluate(() => ({

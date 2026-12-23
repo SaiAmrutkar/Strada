@@ -29,6 +29,7 @@ const paths={
   close:'<path d="m5 5 14 14m0-14L5 19"/>',
   check:'<path d="m4 12 5 5L20 6"/>',
   sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/>',
+  rain:'<path d="M7 14h10a4 4 0 0 0 .5-7.97A5.5 5.5 0 0 0 6.8 7.5 3.5 3.5 0 0 0 7 14Z"/><path d="m9 17-1 3m5-3-1 3m5-3-1 3"/>',
   road:'<path d="M3 21 9 3m6 0 6 18m-9-1v-5m0-4V8m0-3V3"/>',
   steer:'<circle cx="12" cy="12" r="9.5"/><path d="M3 10q9-2 18 0M3 11q8 1 8 10m2 0q1-9 8-10"/><circle cx="12" cy="12" r="1"/>',
   brake:'<path d="M7 3q-10 9 0 18M17 3q10 9 0 18M12 8v5m0 3v.1"/><circle cx="12" cy="12" r="7"/>',

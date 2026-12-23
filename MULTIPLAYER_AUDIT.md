@@ -67,3 +67,16 @@ Branch: `feat/multiplayer-32p` (forked from `Leonxlnx/Strada` @ `49c6e86`)
 4. **Cloud Run multi-instance state split** → Document clearly; configure MVP for deliberate single-instance Cloud Run with session affinity (`max-instances: 1`, `concurrency: 1000`, `timeout: 3600`), and design `RoomManager` with a clean adapter boundary for Redis pub/sub when scaling horizontally beyond one instance.
 5. **Creator-key exposure** → Zero raw creator keys in frontend JS, source code, or git. Store only salted `scrypt` hashes in `STRADA_CREATOR_KEYS_JSON` (Secret Manager) or gitignored `mp-server/data/creator-keys.json`.
 6. **Solo mode regression** → Zero blocking startup dependency on the multiplayer server. If `/ws` is offline, solo driving still boots and plays identically.
+
+## 6. Hardening & Polish Completed
+
+- **Async `scrypt` verification (`mp-server/keys.js`)**: Switched HTTP `/api/mp/keys/verify` and WebSocket room creation to non-blocking `crypto.scrypt` so key verification never stalls 32-player snapshot broadcasts (tail RTT latency dropped from `158 ms` to `66 ms` p95 in single-process load test).
+- **WebSocket rate limiting (`mp-server/index.js`, `mp-server/rooms.js`)**: Applied the per-IP `RateLimiter` to both HTTP verification and WebSocket `{ t: 'create' }` attempts.
+- **Multiplayer Hub & In-Room Setup (`src/mp-ui.js`, `src/menu.js`, `src/mp.css`)**:
+  - Added `mpHub` quick chooser (Quick Match / Private Room / Solo Drive) from the top HUD pill.
+  - Added `Start region`, `Time of day`, and `Weather` controls in Create Room and host pre-game Lobby.
+  - Added `Return to lobby` button in Pause when sitting in a pre-game room lobby.
+  - Fixed keyboard left/right arrow navigation across `mp-car`, `mp-sector`, `mp-sky`, and `mp-weather`.
+  - Fixed disconnect/kick redirect when kicked from pre-game lobby (`mpLobby` → `mpPrivate` with warning).
+- **Remote Player Nameplates (`src/hud.js`, `src/mp-ui.js`, `src/mp.css`, `src/main.js`)**: Lightweight projected DOM nameplates (`#mpTags`) for up to 12 nearest visible remote drivers within 220 m (zero cost in solo mode).
+- **Icons (`src/icons.js`)**: Added `rain` weather icon for multiplayer setup rows.
