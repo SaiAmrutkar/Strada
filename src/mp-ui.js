@@ -11,6 +11,12 @@ import { icon } from './icons.js'
 import { Vector3 } from 'three'
 
 const SKY_NAMES = ['Journey', 'Afternoon', 'Sunset']
+const RACE_MODES = [0, 4, 5, 10]
+const raceModeLabel = m => (m > 0 ? `Race · ${m} min` : 'Free Drive')
+const fmtClock = ms => {
+  const sec = Math.max(0, Math.ceil(ms / 1000))
+  return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`
+}
 const _tagWorld = new Vector3()
 const _tagNdc = new Vector3()
 
@@ -32,6 +38,7 @@ export class MultiplayerController {
     this.sector = 0
     this.sky = 0
     this.weather = 0
+    this.raceMinutes = 0
     this.privateTab = 'join' // 'join' | 'create'
     this.creatorKey = ''
     this.unlockedKey = null  // { label, remaining, expiresAt }
@@ -55,6 +62,7 @@ export class MultiplayerController {
       onJoined: msg => this.handleJoined(msg),
       onRoom: room => this.handleRoom(room),
       onStarted: msg => this.handleStarted(msg),
+      onRaceEnd: msg => this.handleRaceEnd(msg),
       onSnapshot: (batch, ts) => this.session?.applySnapshot(batch, ts),
       onPlayerLeft: msg => this.session?.removeSlot(msg.slot),
       onEnded: reason => this.handleEnded(reason),
@@ -139,8 +147,9 @@ export class MultiplayerController {
       const maxP = this.room.maxPlayers || 32
       const tag = this.room.mode === 'private' ? `Private · ${this.room.code}` : 'Quick Match'
       const ping = this.client.rtt > 0 ? ` · ${Math.round(this.client.rtt)} ms` : ''
+      const raceLeft = this.room.raceEndsAt ? ` · ${fmtClock(this.room.raceEndsAt - this.client.clock)}` : ''
       pill.hidden = false
-      pill.innerHTML = `<span class="mpDot on"></span><strong>${esc(tag)}</strong><span>${count}/${maxP}${ping}</span>`
+      pill.innerHTML = `<span class="mpDot on"></span><strong>${esc(tag)}</strong><span>${count}/${maxP}${raceLeft}${ping}</span>`
       return
     }
     if (this.online && !s.racing && !s.competing && !s.pair) {
@@ -194,6 +203,17 @@ export class MultiplayerController {
   handleStarted(msg) {
     this.session?.syncRoster(msg.room)
     this.enterTrack(msg.room)
+  }
+
+  handleRaceEnd(msg) {
+    const winner = msg.results?.podium?.[0]
+    this.notice = winner
+      ? `Round ${msg.results.round} finished! Winner: ${winner.name} (+${winner.gained} pts)`
+      : `Round ${msg.results?.round || 1} finished!`
+    this.noticeTone = 'ok'
+    this.session?.syncRoster(msg.room)
+    this.app.menu.show('mpLobby')
+    this.updateCornerPill()
   }
 
   enterTrack(room) {
@@ -469,6 +489,7 @@ export class MultiplayerController {
         sector: this.sector,
         sky: this.sky,
         weather: this.weather,
+        raceMinutes: this.raceMinutes,
       }, this.profile())
     } catch (e) {
       this.busy = false
@@ -594,6 +615,16 @@ export class MultiplayerController {
       this.refreshPage()
       return
     }
+    if (name === 'mode') {
+      const cur = this.room && this.isOwner ? (this.room.setup?.raceMinutes ?? this.raceMinutes) : this.raceMinutes
+      const idx = Math.max(0, RACE_MODES.indexOf(cur))
+      this.raceMinutes = RACE_MODES[(idx + step + RACE_MODES.length) % RACE_MODES.length]
+      if (this.room && this.isOwner && this.room.phase === 'lobby') {
+        this.client.updateSetup({ ...this.room.setup, raceMinutes: this.raceMinutes })
+      }
+      this.refreshPage()
+      return
+    }
     if (name === 'car') {
       this.readNameInput()
       const next = (a.state.carId + step + 3) % 3
@@ -679,6 +710,7 @@ export class MultiplayerController {
         body = `<div class="mpKeyBadge">${icon('check', 16)}<span>Unlocked · ${esc(this.unlockedKey.label)} (${esc(rem)})</span><button data-action="mp-lock-key">Change</button></div>` +
           nameField +
           adjust('mp-sector', 'Start region', sections[this.sector].name, 'pin') +
+          adjust('mp-mode', 'Session mode', raceModeLabel(this.raceMinutes), 'chequers') +
           adjust('mp-sky', 'Time of day', SKY_NAMES[this.sky], 'sun') +
           adjust('mp-weather', 'Weather', weatherNames[this.weather], 'rain') +
           carRow +
@@ -693,11 +725,14 @@ export class MultiplayerController {
       const loc = sections[r.setup?.sector ?? 0]?.name || 'Lago di Sera'
       const skyName = SKY_NAMES[r.setup?.sky ?? 0] || 'Journey'
       const wxName = weatherNames[r.setup?.weather ?? 0] || 'Clear'
+      const modeName = raceModeLabel(r.setup?.raceMinutes ?? 0)
       const players = (r.players || []).map(p => {
         const isMe = p.id === this.client.playerId
+        const ptsBadge = (r.round > 0 || p.points > 0) ? `<em class="mpTag owner">${p.points || 0} pts</em>` : ''
         const badges = [
           p.owner ? '<em class="mpTag owner">Host</em>' : '',
           isMe ? '<em class="mpTag">You</em>' : '',
+          ptsBadge,
           !p.connected ? '<em class="mpTag off">Reconnecting</em>' : '',
         ].join('')
         const kickBtn = (this.isOwner && !isMe && r.mode === 'private')
@@ -720,12 +755,13 @@ export class MultiplayerController {
       }
       if (r.phase === 'lobby') {
         if (this.isOwner) {
-          actions.unshift(row('start', 'Start session', 'resume', true))
+          actions.unshift(row('start', r.round > 0 ? 'Start next race' : 'Start session', 'resume', true))
+          actions.push(adjust('mp-mode', 'Session mode', modeName, 'chequers'))
           actions.push(adjust('mp-sector', 'Start region', loc, 'pin'))
           actions.push(adjust('mp-sky', 'Time of day', skyName, 'sun'))
           actions.push(adjust('mp-weather', 'Weather', wxName, 'rain'))
         } else {
-          actions.unshift(`<p class="driveNote">Waiting for the room host to start the session… (${esc(loc)} · ${esc(skyName)} · ${esc(wxName)})</p>`)
+          actions.unshift(`<p class="driveNote">Waiting for the room host to start… (${esc(modeName)} · ${esc(loc)} · ${esc(skyName)} · ${esc(wxName)})</p>`)
         }
       } else {
         actions.unshift(row('resume', 'Return to road', 'resume', true))

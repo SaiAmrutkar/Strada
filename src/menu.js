@@ -201,7 +201,7 @@ export class Menu {
         mpLobbyBtn+
         (!event&&this.app.mp.online&&!this.app.mp.room?row('mp-open-quick','Quick Match','duo')+row('mp-open-private','Private Room','duoKey'):'')+
         bookmark+row('route','Route map','pin')+challenge+times+
-        row('photo','Photo mode','photo')+row('settings','Settings','tune')+row('controls','Controls','controls')+row('credits','Credits','flag')+row('restart','Restart','restart')+'</nav>'
+        row('photo','Photo mode','photo')+row('settings','Settings','tune')+row('controls','Controls','controls')+row('credits','Credits','flag')+row('mpHub','Home screen','left')+row('restart','Restart','restart')+'</nav>'
       if(s.mp){
         body='<nav>'+row('resume','Resume','resume')+
           row('mp-open-lobby','Room & players','duo')+
@@ -452,7 +452,7 @@ export class Menu {
       }else if(this.page==='photo'){
         this.orbit.azimuth+=right?.139:-.139;limitView(this.orbit);app.invalidate()
       }else if(this.page==='lobby'&&['duo-car','duo-sector'].includes(this.items[this.index]?.dataset.action))this.act('select',right?1:-1)
-      else if(['mpQuick','mpPrivate','mpLobby'].includes(this.page)&&['mp-car','mp-sector','mp-sky','mp-weather'].includes(this.items[this.index]?.dataset.action))this.act('select',right?1:-1)
+      else if(['mpQuick','mpPrivate','mpLobby'].includes(this.page)&&['mp-car','mp-sector','mp-sky','mp-weather','mp-mode'].includes(this.items[this.index]?.dataset.action))this.act('select',right?1:-1)
       else if(this.page==='settings'||this.page==='workshop'&&this.items[this.index]?.dataset.action!=='factory')this.act('select',right?1:-1)
       else if(this.page==='trial')this.act('set-rival',right?1:-1)
       else if(this.page==='race')this.act('set-difficulty',right?1:-1)

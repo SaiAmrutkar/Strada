@@ -327,6 +327,10 @@ export class MpClient {
         this.room = msg.room
         this.hooks.onStarted?.(msg)
         break
+      case 'race_end':
+        this.room = msg.room
+        this.hooks.onRaceEnd?.(msg)
+        break
       case 'snap':
         this.hooks.onSnapshot?.(msg.p, msg.ts)
         break

@@ -23,12 +23,17 @@ export function sanitizeName(raw, fallback = 'Driver') {
   return cleaned || fallback
 }
 
+const RACE_OPTIONS = [0, 4, 5, 10]
+const PRIX_POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1]
+
 export function validSetup(s) {
-  if (!s || typeof s !== 'object') return { sector: 0, sky: 0, weather: 0 }
+  if (!s || typeof s !== 'object') return { sector: 0, sky: 0, weather: 0, raceMinutes: 0 }
+  const raceMinutes = RACE_OPTIONS.includes(s.raceMinutes) ? s.raceMinutes : 0
   return {
     sector: whole(s.sector, 0, 5) ? s.sector : 0,
     sky: whole(s.sky, 0, 2) ? s.sky : 0,
     weather: whole(s.weather, 0, 3) ? s.weather : 0,
+    raceMinutes,
   }
 }
 
@@ -138,6 +143,7 @@ export class RoomManager {
         design: p.design,
         connected: p.connected,
         owner: p.id === room.ownerId,
+        points: room.prixScores?.get(p.id) || 0,
         d: p.state ? p.state[0] : room.setup.sector * 4000,
         finished: p.state ? Boolean(p.state[13] & 4) : false,
       })
@@ -153,6 +159,9 @@ export class RoomManager {
       playerCount: room.players.size,
       createdAt: room.createdAt,
       startedAt: room.startedAt,
+      raceEndsAt: room.raceEndsAt || 0,
+      round: room.round || 0,
+      lastResults: room.lastResults || null,
       players,
     }
   }
@@ -190,6 +199,10 @@ export class RoomManager {
       ownerKeyId,
       createdAt: now,
       startedAt: mode === 'public' ? now : 0,
+      raceEndsAt: 0,
+      round: 0,
+      prixScores: new Map(),
+      lastResults: null,
       lastActiveAt: now,
       players: new Map(), // playerId -> Player
       dirty: false,
@@ -424,8 +437,27 @@ export class RoomManager {
     if (room.phase === 'driving') return
     room.phase = 'driving'
     room.startedAt = now
+    room.round = (room.round || 0) + 1
+    room.raceEndsAt = room.setup.raceMinutes > 0 ? now + room.setup.raceMinutes * 60_000 : 0
     room.lastActiveAt = now
     this.broadcastRoom(room, { t: 'started', startedAt: now, room: this.roomInfo(room), now })
+  }
+
+  finishRace(room, now = Date.now()) {
+    if (room.phase !== 'driving' || !room.raceEndsAt) return
+    const ranked = [...room.players.values()]
+      .map(p => ({ id: p.id, name: p.name, d: p.state ? p.state[0] : room.setup.sector * 4000 }))
+      .sort((a, b) => b.d - a.d)
+    const results = ranked.map((entry, idx) => {
+      const gained = PRIX_POINTS[idx] ?? 1
+      room.prixScores.set(entry.id, (room.prixScores.get(entry.id) || 0) + gained)
+      return { place: idx + 1, id: entry.id, name: entry.name, gained, total: room.prixScores.get(entry.id) }
+    })
+    room.lastResults = { round: room.round, endedAt: now, podium: results.slice(0, 5) }
+    room.phase = 'lobby'
+    room.raceEndsAt = 0
+    room.lastActiveAt = now
+    this.broadcastRoom(room, { t: 'race_end', results: room.lastResults, room: this.roomInfo(room), now })
   }
 
   updateSetup(ws, msg) {
@@ -561,6 +593,10 @@ export class RoomManager {
 
   broadcastAll(now = Date.now()) {
     for (const room of this.rooms.values()) {
+      if (room.phase === 'driving' && room.raceEndsAt && now >= room.raceEndsAt) {
+        this.finishRace(room, now)
+        continue
+      }
       if (room.phase !== 'driving' || !room.dirty) continue
       const batch = []
       for (const p of room.players.values()) {
