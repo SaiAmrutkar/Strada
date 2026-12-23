@@ -182,7 +182,7 @@ export class Menu {
   build(){
     const {state:s,prefs:p}=this.app
     const event=s.racing||s.competing
-    const labelsMap={mpHub:'Multiplayer',mpQuick:'Quick Match',mpPrivate:'Private Room',mpLobby:'Multiplayer Lobby',lobby:'Private drive',duoFinish:'Punta Stella',exitPair:'End drive?',pause:'Pause',race:'Road race',standings:'Standings',endRace:'Leave race',settings:'Settings',garage:'Garage',workshop:'Design',controls:'Controls',route:'The route',lookouts:'Scenic starts',viewpoint:'Travel',trial:'Time trial',finish:'Finish',splits:'Sector times',restart:'Restart',endTrial:'Leave trial',travel:'Travel',bookmark:'Continue'}
+    const labelsMap={credits:'Credits',mpHub:'Home',mpQuick:'Quick Match',mpPrivate:'Private Room',mpLobby:'Multiplayer Lobby',lobby:'Private drive',duoFinish:'Punta Stella',exitPair:'End drive?',pause:'Pause',race:'Road race',standings:'Standings',endRace:'Leave race',settings:'Settings',garage:'Garage',workshop:'Design',controls:'Controls',route:'The route',lookouts:'Scenic starts',viewpoint:'Travel',trial:'Time trial',finish:'Finish',splits:'Sector times',restart:'Restart',endTrial:'Leave trial',travel:'Travel',bookmark:'Continue'}
     const km=km=>(km*(p.imperial?.621371:1)).toFixed(1)+(p.imperial?' mi':' km')
     const car=lineup[s.carId]
     const mark=this.app.journey.option(s)
@@ -199,7 +199,7 @@ export class Menu {
         mpLobbyBtn+
         (!event&&this.app.mp.online&&!this.app.mp.room?row('mp-open-quick','Quick Match','duo')+row('mp-open-private','Private Room','duoKey'):'')+
         bookmark+row('route','Route map','pin')+challenge+times+
-        row('photo','Photo mode','photo')+row('settings','Settings','tune')+row('controls','Controls','controls')+row('restart','Restart','restart')+'</nav>'
+        row('photo','Photo mode','photo')+row('settings','Settings','tune')+row('controls','Controls','controls')+row('credits','Credits','flag')+row('restart','Restart','restart')+'</nav>'
       if(s.mp){
         body='<nav>'+row('resume','Resume','resume')+
           row('mp-open-lobby','Room & players','duo')+
@@ -228,6 +228,18 @@ export class Menu {
     if(this.page==='mpHub'||this.page==='mpQuick'||this.page==='mpPrivate'||this.page==='mpLobby'){
       body=this.app.mp.markup(this.page,adjust)
       footer=hints(['back','Back','Esc'])
+    }
+    if(this.page==='credits'){
+      body='<div class="stack lobbyBody">'+
+        '<div class="dataRows">'+
+        '<div><span>Project &amp; Multiplayer Edition</span><b>Sai Amrutkar</b></div>'+
+        '<div><span>Original Game &amp; World</span><b>Leonxlnx (Strada)</b></div>'+
+        '<div><span>Engine &amp; Networking</span><b>Three.js · WebSockets · Vite</b></div>'+
+        '</div>'+
+        '<p class="driveNote">Built for up to 32 simultaneous drivers on Passo Sera. Thanks for playing!</p>'+
+        row('back','Back','left')+
+        '</div>'
+      footer=backHint
     }
     if(this.page==='duoFinish'||this.page==='exitPair'){
       const done=this.page==='duoFinish'

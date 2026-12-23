@@ -2,7 +2,8 @@
 
 #mpBar {
   position: fixed;
-  top: max(14px, env(safe-area-inset-top, 14px));
+  top: auto;
+  bottom: max(16px, env(safe-area-inset-bottom, 16px));
   left: 50%;
   transform: translateX(-50%);
   z-index: 30;
@@ -343,7 +344,8 @@
     background: linear-gradient(103deg, #080e14f5, #0b141ce0 72%, #0b141cc7);
   }
   #mpBar {
-    top: max(8px, env(safe-area-inset-top, 8px));
+    top: auto;
+    bottom: max(10px, env(safe-area-inset-bottom, 10px));
     font-size: 12px;
     padding: .34em .75em;
   }
