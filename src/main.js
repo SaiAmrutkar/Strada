@@ -115,6 +115,9 @@ export class Strada {
     this.ready=true
     this.duo.ready()
     this.mp.ready()
+    if(!staging&&!this.mp.inboundJoin&&!this.duo.inbound&&!params.has('diagnostics')){
+      this.menu.show('mpHub')
+    }
     if(staging||import.meta.env.DEV||params.has('diagnostics')){
       Object.assign(window,{game,state:this.state,app:this,ready:true})
       if(staging)this.installStudio()

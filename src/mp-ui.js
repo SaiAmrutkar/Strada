@@ -590,17 +590,18 @@ export class MultiplayerController {
 
     if (page === 'mpHub') {
       const statusText = this.serverStatus?.online
-        ? `${this.serverStatus.activePlayers} online · up to ${this.serverStatus.maxPlayers} drivers per track`
-        : 'Up to 32 simultaneous drivers on Passo Sera'
-      return `<div class="stack lobbyBody">${noticeHtml}` +
-        `<div class="mpStatusCard"><span class="mpDot${this.serverStatus?.online ? ' ready' : ''}"></span><div><strong>STRADA — Passo Sera</strong><p class="driveNote">${esc(statusText)}</p></div></div>` +
-        `<button data-action="resume" class="row duplex entry">${icon('resume')}<span>Solo Drive</span><span class="end">Offline OK</span></button>` +
-        row('open-quick', 'Quick Match', 'duo', false, 'Public') +
-        row('open-private', 'Private Room', 'duoKey', false, 'Friends') +
+        ? `${this.serverStatus.activePlayers} online · up to ${this.serverStatus.maxPlayers} drivers`
+        : 'Passo Sera · Up to 32 drivers'
+      return `<div class="stack homeTitleBody">${noticeHtml}` +
+        `<p class="homeSubtitle">${esc(statusText)}</p>` +
+        `<nav class="homeNav" aria-label="Main menu">` +
+        `<button data-action="resume" class="row duplex entry">${icon('resume')}<span>Solo Drive</span></button>` +
+        row('open-quick', 'Quick Match', 'duo') +
+        row('open-private', 'Private Room', 'duoKey') +
         `<button data-action="garage" class="row duplex">${icon('car')}<span>Garage</span></button>` +
         `<button data-action="settings" class="row duplex">${icon('tune')}<span>Settings &amp; Graphics</span></button>` +
         `<button data-action="credits" class="row duplex">${icon('flag')}<span>Credits</span></button>` +
-        `</div>`
+        `</nav></div>`
     }
 
     if (page === 'mpQuick') {

@@ -334,6 +334,83 @@
   display: none;
 }
 
+/* Zelda-style centered cinematic Title / Home Screen */
+#overlay.mpHub {
+  background: radial-gradient(ellipse at center, #060b1024 0%, #050a1080 65%, #04080dc7 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+#overlay.mpHub:before {
+  display: none;
+}
+#overlay.mpHub .panel {
+  width: min(92vw, 440px);
+  padding: 24px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+#overlay.mpHub .brand {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 6px;
+  filter: drop-shadow(0 6px 24px #000b);
+}
+#overlay.mpHub .panel h1 {
+  display: none;
+}
+#overlay.mpHub .homeSubtitle {
+  margin: 0 0 26px;
+  font-size: clamp(13px, 1.5vh, 16px);
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: #e8eef4d8;
+  text-shadow: 0 2px 10px #000c;
+}
+#overlay.mpHub .homeTitleBody {
+  width: 100%;
+  margin-top: 0;
+  overflow: visible;
+}
+#overlay.mpHub .homeNav {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+#overlay.mpHub .homeNav .row {
+  justify-content: center;
+  text-align: center;
+  border-left: 0;
+  border-radius: 999px;
+  min-height: 46px;
+  padding: 0 22px;
+  background: #0a10178c;
+  border: 1px solid #e6f2ff2e;
+  backdrop-filter: blur(6px);
+  text-shadow: 0 1px 4px #000a;
+}
+#overlay.mpHub .homeNav .row.entry:not(.selected) {
+  background: #ffbe38e6;
+  color: #131512;
+  border-color: #ffbe38;
+  font-weight: 640;
+  text-shadow: none;
+}
+#overlay.mpHub .homeNav .row:is(.selected, :focus-visible, :hover) {
+  background: #ffbe38;
+  color: #131512;
+  border-color: #ffbe38;
+  text-shadow: none;
+}
+#overlay.mpHub .breadcrumb {
+  display: none;
+}
+
 @media (max-width: 750px) and (orientation: portrait) {
   #overlay:is(.mpHub, .mpQuick, .mpPrivate, .mpLobby) {
     --gutter: 5vw;
