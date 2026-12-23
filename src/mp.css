@@ -1,0 +1,350 @@
+/* STRADA 32-player Multiplayer UI */
+
+#mpBar {
+  position: fixed;
+  top: max(14px, env(safe-area-inset-top, 14px));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  gap: .55em;
+  padding: .42em .9em;
+  border-radius: 999px;
+  border: 1px solid #e6f2ff36;
+  background: #0a1016b8;
+  color: #f4f7f8;
+  font: 500 13px/1.1 'Segoe UI', system-ui, sans-serif;
+  letter-spacing: .02em;
+  cursor: pointer;
+  transition: background .16s ease, border-color .16s ease, transform .12s ease;
+  box-shadow: 0 6px 20px #03070b52;
+}
+#mpBar:hover {
+  background: #101922e0;
+  border-color: #ffbe389e;
+  transform: translateX(-50%) translateY(-1px);
+}
+#mpBar strong {
+  color: #ffcb60;
+  font-weight: 600;
+}
+#mpBar span:last-child {
+  color: #c8d6df;
+  font-variant-numeric: tabular-nums;
+}
+#mpBar[hidden] {
+  display: none;
+}
+
+.mpDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #6b7b86;
+  flex-shrink: 0;
+}
+.mpDot.ready {
+  background: #6ee7b7;
+}
+.mpDot.on {
+  background: #71f1ee;
+  box-shadow: 0 0 8px #71f1ee99;
+}
+
+#overlay:is(.mpHub, .mpQuick, .mpPrivate, .mpLobby) {
+  --gutter: max(var(--edge), calc(14px + env(safe-area-inset-left, 0px)));
+  --space: clamp(15px, 3.6vh, 56px);
+  --extent: min(calc(100vw - var(--gutter)*2), clamp(400px, 34vw, 720px));
+  --text: clamp(15px, min(2vh, 1.3vw), 26px);
+  --row: clamp(44px, 6.2vh, 88px);
+  background: linear-gradient(180deg, #070e1647, transparent 23% 74%, #06090e52);
+}
+#overlay:is(.mpHub, .mpQuick, .mpPrivate, .mpLobby):before {
+  left: 0;
+  width: calc(var(--extent) + var(--gutter) + 22vw);
+  transform: none;
+  clip-path: none;
+  border: 0;
+  background: linear-gradient(90deg, #090e12fa 0, #0a1015f0 calc(100% - 25vw), #0b1115cc calc(100% - 18vw), transparent);
+}
+#overlay:is(.mpHub, .mpQuick, .mpPrivate, .mpLobby) .panel {
+  position: relative;
+  z-index: 1;
+  padding: calc(var(--space) + env(safe-area-inset-top, 0px)) 0 calc(var(--space) + env(safe-area-inset-bottom, 0px)) var(--gutter);
+  width: calc(var(--extent) + var(--gutter));
+  font-size: var(--text);
+  min-height: 0;
+}
+#overlay:is(.mpHub, .mpQuick, .mpPrivate, .mpLobby) .row:before,
+#overlay:is(.mpHub, .mpQuick, .mpPrivate, .mpLobby) .row:after {
+  display: none;
+}
+#overlay:is(.mpHub, .mpQuick, .mpPrivate, .mpLobby) .panel h1 {
+  font-size: clamp(28px, min(4.6vh, 3.4vw), 68px);
+  letter-spacing: -.032em;
+  transform: skewX(-7deg);
+  font-weight: 640;
+  line-height: 1;
+}
+#overlay:is(.mpHub, .mpQuick, .mpPrivate, .mpLobby) .panel .stack {
+  margin-top: calc(var(--space) * .72);
+  padding: 0 0 8px;
+  max-height: none;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #ffffff30 transparent;
+}
+#overlay:is(.mpHub, .mpQuick, .mpPrivate, .mpLobby) .row {
+  gap: .82em;
+  padding: 0 1em;
+  min-height: var(--row);
+  flex-shrink: 0;
+  color: #f5f6f7;
+  font-size: var(--text);
+  font-weight: 440;
+  text-align: left;
+  border-left: 3px solid transparent;
+  transition: background .16s ease, color .16s ease, border-color .16s ease;
+}
+#overlay:is(.mpHub, .mpQuick, .mpPrivate, .mpLobby) .row.entry:not(.selected) {
+  color: var(--gold);
+}
+#overlay:is(.mpHub, .mpQuick, .mpPrivate, .mpLobby) .row:is(.selected, :focus-visible) {
+  background: #ffbe38;
+  color: #131512;
+  border-left-color: #ffbe38;
+  font-weight: 600;
+}
+#overlay:is(.mpHub, .mpQuick, .mpPrivate, .mpLobby) .row.selected :is(svg, .end) {
+  color: inherit;
+}
+
+.mpTabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: .9em;
+  border-bottom: 1px solid #e6f2ff2e;
+  padding-bottom: 6px;
+}
+.mpTabs button {
+  padding: .62em .8em;
+  font: inherit;
+  font-weight: 560;
+  color: #c1ccd4;
+  border-radius: 5px;
+  background: #ffffff08;
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+.mpTabs button[aria-selected="true"] {
+  color: #131512;
+  background: #ffbe38;
+  border-color: #ffbe38;
+}
+
+.mpInput {
+  font: inherit;
+  font-weight: 520;
+  font-size: max(16px, 1.05em);
+  background: #d7e8f412;
+  color: #fff;
+  user-select: text;
+  touch-action: manipulation;
+  min-height: max(2.75em, 44px);
+  outline: 0;
+  padding: .15em .75em;
+  margin: .35em 0 .8em;
+  border: 1px solid #d5e0e852;
+  border-radius: 5px;
+  width: 100%;
+  box-sizing: border-box;
+}
+.mpInput:focus {
+  border-color: var(--gold);
+  background: #04090dc8;
+}
+.mpCodeInput {
+  letter-spacing: .16em;
+  font-variant-numeric: tabular-nums;
+  text-transform: uppercase;
+  font-size: max(18px, 1.3em);
+}
+
+.mpNotice.ok {
+  color: #7ee8c7;
+}
+.mpNotice.warn {
+  color: #ff9c6e;
+}
+
+.mpKeyBadge {
+  display: flex;
+  align-items: center;
+  gap: .5em;
+  padding: .55em .75em;
+  margin-bottom: .8em;
+  border-radius: 5px;
+  background: #173a3288;
+  border: 1px solid #6ee7b755;
+  color: #9ff3d5;
+  font-size: .88em;
+}
+.mpKeyBadge button {
+  margin-left: auto;
+  background: transparent;
+  border: 1px solid #9ff3d566;
+  color: #e6fff5;
+  padding: .2em .55em;
+  border-radius: 4px;
+  font-size: .85em;
+  cursor: pointer;
+}
+
+.mpStatusCard {
+  display: flex;
+  align-items: center;
+  gap: .85em;
+  padding: .85em .95em;
+  margin-bottom: .9em;
+  border-radius: 6px;
+  background: #ffffff0c;
+  border: 1px solid #e6f2ff29;
+}
+.mpStatusCard .driveNote {
+  margin: .22em 0 0;
+}
+.mpPulse {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #6b7b86;
+  flex-shrink: 0;
+}
+.mpPulse.on {
+  background: #ffbe38;
+  box-shadow: 0 0 0 0 #ffbe3880;
+  animation: mpPulse 1.4s infinite;
+}
+@keyframes mpPulse {
+  0% { box-shadow: 0 0 0 0 #ffbe3888; }
+  70% { box-shadow: 0 0 0 11px #ffbe3800; }
+  100% { box-shadow: 0 0 0 0 #ffbe3800; }
+}
+
+.mpRoster {
+  list-style: none;
+  margin: .6em 0 .9em;
+  padding: 0;
+  max-height: 220px;
+  overflow-y: auto;
+  border: 1px solid #e6f2ff21;
+  border-radius: 6px;
+  background: #060b107a;
+}
+.mpPlayer {
+  display: flex;
+  align-items: center;
+  gap: .5em;
+  padding: .48em .7em;
+  border-bottom: 1px solid #ffffff12;
+  font-size: .88em;
+}
+.mpPlayer:last-child {
+  border-bottom: 0;
+}
+.mpName {
+  font-weight: 560;
+  color: #f4f7f8;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mpTag {
+  font-style: normal;
+  font-size: .72em;
+  padding: .15em .45em;
+  border-radius: 99px;
+  background: #ffffff1f;
+  color: #e4eef4;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+.mpTag.owner {
+  background: #ffbe3833;
+  color: #ffd06d;
+}
+.mpTag.off {
+  background: #ff624633;
+  color: #ff9c88;
+}
+.mpCar {
+  margin-left: auto;
+  color: #9db0bc;
+  font-size: .84em;
+  white-space: nowrap;
+}
+.mpKick {
+  margin-left: .4em;
+  background: #ff624622;
+  border: 1px solid #ff624666;
+  color: #ffb2a3;
+  border-radius: 4px;
+  padding: .15em .5em;
+  font-size: .76em;
+  cursor: pointer;
+}
+
+#mpTags {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 6;
+}
+#mpTags[hidden] {
+  display: none;
+}
+.mpTagPin {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #081018b5;
+  border: 1px solid #71f1ee66;
+  color: #eef7fa;
+  font: 600 11px/1.25 'Segoe UI', system-ui, sans-serif;
+  letter-spacing: .015em;
+  white-space: nowrap;
+  will-change: transform;
+  text-shadow: 0 1px 2px #000a;
+}
+.mpTagPin.owner {
+  border-color: #ffd06d99;
+  color: #ffe39a;
+}
+.mpTagPin.paused {
+  opacity: .55;
+}
+.mpTagPin[hidden] {
+  display: none;
+}
+
+@media (max-width: 750px) and (orientation: portrait) {
+  #overlay:is(.mpHub, .mpQuick, .mpPrivate, .mpLobby) {
+    --gutter: 5vw;
+    --extent: 90vw;
+  }
+  #overlay:is(.mpHub, .mpQuick, .mpPrivate, .mpLobby):before {
+    width: 100%;
+    background: linear-gradient(103deg, #080e14f5, #0b141ce0 72%, #0b141cc7);
+  }
+  #mpBar {
+    top: max(8px, env(safe-area-inset-top, 8px));
+    font-size: 12px;
+    padding: .34em .75em;
+  }
+}

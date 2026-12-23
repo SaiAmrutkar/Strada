@@ -161,6 +161,7 @@ export class Menu {
   back(){
     if(!this.page)return
     if(this.page==='lobby')this.app.duo.closeWaiting()
+    if(this.page==='mpQuick'&&this.app.mp.searchState)this.app.mp.cancelSearch()
     if(this.page==='duoFinish'){this.app.duo.disconnect();return}
     if(this.history.length){
       const [p,i]=this.history.pop()
@@ -181,7 +182,7 @@ export class Menu {
   build(){
     const {state:s,prefs:p}=this.app
     const event=s.racing||s.competing
-    const labelsMap={lobby:'Private drive',duoFinish:'Punta Stella',exitPair:'End drive?',pause:'Pause',race:'Road race',standings:'Standings',endRace:'Leave race',settings:'Settings',garage:'Garage',workshop:'Design',controls:'Controls',route:'The route',lookouts:'Scenic starts',viewpoint:'Travel',trial:'Time trial',finish:'Finish',splits:'Sector times',restart:'Restart',endTrial:'Leave trial',travel:'Travel',bookmark:'Continue'}
+    const labelsMap={mpHub:'Multiplayer',mpQuick:'Quick Match',mpPrivate:'Private Room',mpLobby:'Multiplayer Lobby',lobby:'Private drive',duoFinish:'Punta Stella',exitPair:'End drive?',pause:'Pause',race:'Road race',standings:'Standings',endRace:'Leave race',settings:'Settings',garage:'Garage',workshop:'Design',controls:'Controls',route:'The route',lookouts:'Scenic starts',viewpoint:'Travel',trial:'Time trial',finish:'Finish',splits:'Sector times',restart:'Restart',endTrial:'Leave trial',travel:'Travel',bookmark:'Continue'}
     const km=km=>(km*(p.imperial?.621371:1)).toFixed(1)+(p.imperial?' mi':' km')
     const car=lineup[s.carId]
     const mark=this.app.journey.option(s)
@@ -193,9 +194,19 @@ export class Menu {
     if(this.page==='pause'){
       const challenge=s.competing?row('standings','Standings','chequers',s.race.place+' / '+s.race.total)+row('endRace','Leave race','road'):
         (s.racing?'':row('race','Road race','chequers'))+row('trial',s.racing?'Leave time trial':'Time trial','timer')
-      body='<nav>'+row('resume','Resume','resume')+(event&&s.started?'':row('garage','Change car','car'))+
-        (!event&&this.app.duo.online?row('lobby','Private drive','duo'):'')+bookmark+row('route','Route map','pin')+challenge+times+
+      const mpLobbyBtn=!event&&!s.pair&&this.app.mp.room?row('mp-open-lobby','Return to lobby','duo',this.app.mp.room.code):''
+      body='<nav>'+row('resume','Solo Drive','resume')+(event&&s.started?'':row('garage','Change car','car'))+
+        mpLobbyBtn+
+        (!event&&this.app.mp.online&&!this.app.mp.room?row('mp-open-quick','Quick Match','duo')+row('mp-open-private','Private Room','duoKey'):'')+
+        bookmark+row('route','Route map','pin')+challenge+times+
         row('photo','Photo mode','photo')+row('settings','Settings','tune')+row('controls','Controls','controls')+row('restart','Restart','restart')+'</nav>'
+      if(s.mp){
+        body='<nav>'+row('resume','Resume','resume')+
+          row('mp-open-lobby','Room & players','duo')+
+          row('mp-regroup','Regroup to nearest','pin')+
+          row('photo','Photo mode','photo')+row('settings','Settings','tune')+row('controls','Controls','controls')+
+          row('mp-leave','Leave multiplayer','close')+'</nav>'
+      }
       if(s.pair){
         const t=s.pair.peer
         body='<nav>'+row('resume','Resume','resume')+
@@ -213,6 +224,10 @@ export class Menu {
     if(this.page==='lobby'){
       body=this.app.duo.markup(adjust)
       footer=this.app.duo.waiting?(!this.app.duo.busy?'':hints(['back','Cancel','Esc'])):hints(['back','Back','Esc'])
+    }
+    if(this.page==='mpHub'||this.page==='mpQuick'||this.page==='mpPrivate'||this.page==='mpLobby'){
+      body=this.app.mp.markup(this.page,adjust)
+      footer=hints(['back','Back','Esc'])
     }
     if(this.page==='duoFinish'||this.page==='exitPair'){
       const done=this.page==='duoFinish'
@@ -334,6 +349,7 @@ export class Menu {
       this.root.innerHTML='<div class="panel">'+brand+'<h1>'+labelsMap[this.page]+'</h1>'+body+'</div><div class="breadcrumb">'+meta+'</div>'+footer
     }
     if(this.page==='lobby')this.app.duo.bind()
+    if(this.page==='mpQuick'||this.page==='mpPrivate'||this.page==='mpLobby')this.app.mp.bind()
     if(this.page==='route')drawRoute(s,p.imperial,mark)
     this.items=Array.from(this.root.querySelectorAll('.row'))
     // Keep headings visible on short screens when opening a page. Otherwise
@@ -397,13 +413,20 @@ export class Menu {
       }
       return
     }
+    if(name.startsWith('mp-')){
+      app.audio.cue('tap')
+      const sub=name.slice(3)
+      if(sub==='resume'){this.close();return}
+      await app.mp.act(sub,step)
+      return
+    }
     if(name.startsWith('duo-')){
       app.audio.cue('tap')
       await app.duo.act(name.slice(4),step)
       return
     }
-    if(name==='lobby'&&(event||s.pair||!app.duo.online))return
-    if(s.pair&&['set-traffic','set-sky','set-weather','set-cinematic','set-rival','garage','route','race','trial','restart','restartNow'].includes(name))return
+    if(name==='lobby'&&(event||s.pair||s.mp||!app.duo.online))return
+    if((s.pair||s.mp)&&['set-traffic','set-sky','set-weather','set-cinematic','set-rival','garage','route','race','trial','restart','restartNow'].includes(name))return
     if(name==='select'){
       if(this.items[this.index])this.act(this.items[this.index].dataset.action,step)
       return
@@ -415,6 +438,7 @@ export class Menu {
       }else if(this.page==='photo'){
         this.orbit.azimuth+=right?.139:-.139;limitView(this.orbit);app.invalidate()
       }else if(this.page==='lobby'&&['duo-car','duo-sector'].includes(this.items[this.index]?.dataset.action))this.act('select',right?1:-1)
+      else if(['mpQuick','mpPrivate','mpLobby'].includes(this.page)&&['mp-car','mp-sector','mp-sky','mp-weather'].includes(this.items[this.index]?.dataset.action))this.act('select',right?1:-1)
       else if(this.page==='settings'||this.page==='workshop'&&this.items[this.index]?.dataset.action!=='factory')this.act('select',right?1:-1)
       else if(this.page==='trial')this.act('set-rival',right?1:-1)
       else if(this.page==='race')this.act('set-difficulty',right?1:-1)

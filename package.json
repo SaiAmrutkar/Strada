@@ -11,11 +11,16 @@
     "verify:portable": "node --max-old-space-size=512 tools/portable-check.mjs",
     "verify:route": "node --max-old-space-size=512 tools/survey.mjs",
     "verify:shaders": "node tools/glsl.mjs",
-    "test": "node --test --test-concurrency=1 tests/*.test.js"
+    "test": "node --test --test-concurrency=1 tests/*.test.js",
+    "mp": "node mp-server/index.js",
+    "mp:test": "node --test tests/multiplayer.test.js",
+    "mp:loadtest": "node tools/loadtest-32.mjs",
+    "mp:keys": "node tools/mp-keys.mjs"
   },
   "dependencies": {
     "qrcode-generator": "2.0.4",
-    "three": "0.180.0"
+    "three": "0.180.0",
+    "ws": "^8.23.4"
   },
   "devDependencies": {
     "linkedom": "0.18.15",

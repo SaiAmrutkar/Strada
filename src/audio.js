@@ -399,7 +399,7 @@ export class AudioDirector{
     if(this.cues.flock)this.cues.locate(this.cues.flock,s)
     state.sites.rollers(before,s.time,this.cues)
     if(s.wrecked||s.finished)return
-    if(s.competing||s.pair)this.cues.rivals(s,this.sonic)
+    if(s.competing||s.pair||s.mp)this.cues.rivals(s,this.sonic)
     if(s.scrape>.39)this.cues.rail(s,prev)
     this.cues.shoulder(s,prev)
     if(state.bridge)this.cues.joints(s,prev)

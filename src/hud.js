@@ -70,6 +70,8 @@ export class HUD{
         <div class="assists"><span id="abs">ABS</span><span id="driveMode">Tour</span><span id="tcs">TCS</span></div>
       </div>
       <strong id="duoCount" hidden aria-live="polite"></strong>
+      <div id="mpTags" hidden aria-hidden="true"></div>
+      <button id="mpBar" data-do="multiplayer" hidden aria-label="Multiplayer menu"></button>
       <button class="signal" id="signal" aria-live="polite" data-do="recover" hidden disabled></button>
       `+touchLayout()
     this.chart=new Chart()
