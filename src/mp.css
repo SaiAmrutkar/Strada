@@ -430,7 +430,83 @@
   display: none;
 }
 
+/* Live side roster tab inside the Multiplayer Lobby */
+.mpSideRoster {
+  position: fixed;
+  top: clamp(24px, 6vh, 64px);
+  right: max(20px, env(safe-area-inset-right, 20px));
+  width: min(300px, 30vw);
+  max-height: 76vh;
+  display: flex;
+  flex-direction: column;
+  padding: 14px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #091119e6 0%, #070d14d9 100%);
+  border: 1px solid #d7e8f72e;
+  box-shadow: 0 12px 32px #02060a80;
+  z-index: 4;
+}
+.mpSideHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #e6f2ff24;
+  font-size: 13px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: #ffcb60;
+}
+.mpSideHead span {
+  color: #e8eef4;
+  font-variant-numeric: tabular-nums;
+}
+.mpSideRoster .mpRoster {
+  margin: 0;
+  max-height: none;
+  flex: 1;
+}
+.mpPodium {
+  margin: 0 0 .75em;
+  padding: .75em .9em;
+  border-radius: 8px;
+  background: linear-gradient(90deg, #ffbe3822 0%, #101922cc 100%);
+  border: 1px solid #ffbe3855;
+}
+.mpPodium strong {
+  display: block;
+  font-size: .82em;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: #ffd06d;
+  margin-bottom: .4em;
+}
+.mpPodium ol {
+  margin: 0;
+  padding-left: 1.3em;
+  display: flex;
+  flex-direction: column;
+  gap: .25em;
+  font-size: .88em;
+}
+.mpPodium li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1em;
+}
+.mpPodium b {
+  color: #7ee8c7;
+  font-variant-numeric: tabular-nums;
+}
+
 @media (max-width: 750px) and (orientation: portrait) {
+  .mpSideRoster {
+    position: static;
+    width: auto;
+    max-height: 220px;
+    margin-top: 12px;
+  }
   #overlay:is(.mpHub, .mpQuick, .mpPrivate, .mpLobby) {
     --gutter: 5vw;
     --extent: 90vw;

@@ -23,12 +23,11 @@ export function sanitizeName(raw, fallback = 'Driver') {
   return cleaned || fallback
 }
 
-const RACE_OPTIONS = [0, 4, 5, 10]
 const PRIX_POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1]
 
 export function validSetup(s) {
   if (!s || typeof s !== 'object') return { sector: 0, sky: 0, weather: 0, raceMinutes: 0 }
-  const raceMinutes = RACE_OPTIONS.includes(s.raceMinutes) ? s.raceMinutes : 0
+  const raceMinutes = whole(s.raceMinutes, 0, 60) ? s.raceMinutes : 0
   return {
     sector: whole(s.sector, 0, 5) ? s.sector : 0,
     sky: whole(s.sky, 0, 2) ? s.sky : 0,

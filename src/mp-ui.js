@@ -11,7 +11,6 @@ import { icon } from './icons.js'
 import { Vector3 } from 'three'
 
 const SKY_NAMES = ['Journey', 'Afternoon', 'Sunset']
-const RACE_MODES = [0, 4, 5, 10]
 const raceModeLabel = m => (m > 0 ? `Race · ${m} min` : 'Free Drive')
 const fmtClock = ms => {
   const sec = Math.max(0, Math.ceil(ms / 1000))
@@ -617,8 +616,7 @@ export class MultiplayerController {
     }
     if (name === 'mode') {
       const cur = this.room && this.isOwner ? (this.room.setup?.raceMinutes ?? this.raceMinutes) : this.raceMinutes
-      const idx = Math.max(0, RACE_MODES.indexOf(cur))
-      this.raceMinutes = RACE_MODES[(idx + step + RACE_MODES.length) % RACE_MODES.length]
+      this.raceMinutes = clamp(cur + step, 0, 60)
       if (this.room && this.isOwner && this.room.phase === 'lobby') {
         this.client.updateSetup({ ...this.room.setup, raceMinutes: this.raceMinutes })
       }
@@ -772,9 +770,17 @@ export class MultiplayerController {
       }
       actions.push(row('leave', 'Leave room', 'left'))
 
-      return `<div class="stack lobbyBody">${noticeHtml}${qr}` +
-        `<ul class="mpRoster" aria-label="Connected players">${players}</ul>` +
-        actions.join('') + `</div>`
+      const podiumHtml = r.lastResults?.podium?.length
+        ? `<div class="mpPodium"><strong>Round ${r.lastResults.round} Results</strong><ol>` +
+          r.lastResults.podium.slice(0, 3).map(row => `<li><span>${esc(row.name)}</span><b>+${row.gained} pts</b></li>`).join('') +
+          `</ol></div>`
+        : ''
+
+      return `<div class="stack lobbyBody">${noticeHtml}${podiumHtml}${qr}` +
+        actions.join('') + `</div>` +
+        `<aside class="mpSideRoster" aria-label="Joined players">` +
+        `<div class="mpSideHead"><strong>Drivers</strong><span>${r.playerCount}/${r.maxPlayers}</span></div>` +
+        `<ul class="mpRoster">${players}</ul></aside>`
     }
 
     return `<div class="stack lobbyBody">${noticeHtml}<p class="driveNote">Choose Quick Match or Private Room to drive with up to 32 players.</p></div>`
