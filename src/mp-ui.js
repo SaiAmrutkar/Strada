@@ -147,8 +147,20 @@ export class MultiplayerController {
       const tag = this.room.mode === 'private' ? `Private · ${this.room.code}` : 'Quick Match'
       const ping = this.client.rtt > 0 ? ` · ${Math.round(this.client.rtt)} ms` : ''
       const raceLeft = this.room.raceEndsAt ? ` · ${fmtClock(this.room.raceEndsAt - this.client.clock)}` : ''
+      let rankText = ''
+      if (this.session && count > 1) {
+        const board = this.session.standings(s)
+        const idx = board.findIndex(r => r.me)
+        if (idx >= 0) {
+          const place = idx + 1
+          const ord = place === 1 ? '1st' : place === 2 ? '2nd' : place === 3 ? '3rd' : `${place}th`
+          const gapM = place > 1 ? Math.round(board[0].d - s.d) : 0
+          rankText = gapM > 1 ? ` · ${ord} (-${gapM}m)` : ` · ${ord}`
+        }
+      }
+      const draftTag = s.drafting ? ' · DRAFT' : ''
       pill.hidden = false
-      pill.innerHTML = `<span class="mpDot on"></span><strong>${esc(tag)}</strong><span>${count}/${maxP}${raceLeft}${ping}</span>`
+      pill.innerHTML = `<span class="mpDot on"></span><strong>${esc(tag)}</strong><span>${count}/${maxP}${rankText}${raceLeft}${draftTag}${ping}</span>`
       return
     }
     if (this.online && !s.racing && !s.competing && !s.pair) {

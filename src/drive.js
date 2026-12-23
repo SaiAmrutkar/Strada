@@ -245,6 +245,19 @@ export class Drive {
         if(!other.finished&&!other.multi&&(!other.remote||this.pair?.solid))vehicleContact(this,other)
       }
       barrierContact(this)
+      if(this.mp&&this.vel>12&&!this.wrecked&&!this.finished){
+        let draft=false
+        for(const other of this.nearby){
+          if(!other.multi||!other.active||other.paused)continue
+          const gap=other.d-this.d
+          if(gap>8&&gap<38&&abs(other.l-this.l)<1.9&&other.speed>10){
+            this.vel+=3.8*h
+            draft=true
+            break
+          }
+        }
+        this.drafting=draft
+      }else this.drafting=false
       this.lat=this.vel*sin(this.yaw)+this.sideVel*cos(this.yaw)
       suspension(this,h)
       if(this.competing){
