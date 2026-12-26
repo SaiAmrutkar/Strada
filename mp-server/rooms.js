@@ -493,6 +493,20 @@ export class RoomManager {
     this.removePlayer(room, target, 'kicked')
   }
 
+  returnToLobby(ws, now = Date.now()) {
+    const ctx = this.socketToPlayer.get(ws)
+    if (!ctx) return
+    const { room, player } = ctx
+    if (room.mode !== 'private' || room.ownerId !== player.id) {
+      return this.send(ws, { t: 'err', code: 'forbidden', message: 'Only the room owner can return the room to lobby.' })
+    }
+    room.phase = 'lobby'
+    room.raceEndsAt = 0
+    room.lastActiveAt = now
+    for (const p of room.players.values()) p.state = null
+    this.broadcastRoom(room, { t: 'returned_lobby', room: this.roomInfo(room), now })
+  }
+
   closeRoom(ws) {
     const ctx = this.socketToPlayer.get(ws)
     if (!ctx) return
@@ -610,7 +624,7 @@ export class RoomManager {
         if (!p.connected || !p.ws) continue
         // Backpressure guard: drop non-critical snapshot for severely stalled sockets
         // so one slow link cannot stall or bloat memory for a 32-player room.
-        if (p.ws.bufferedAmount > 262_144) continue
+        if (p.ws.bufferedAmount > 524_288) continue
         this.send(p.ws, raw)
       }
     }
@@ -661,6 +675,8 @@ export class RoomManager {
         return this.reconnect(ws, msg, now)
       case 'start':
         return this.startRoom(ws, now)
+      case 'return_lobby':
+        return this.returnToLobby(ws, now)
       case 'setup':
         return this.updateSetup(ws, msg)
       case 'profile':

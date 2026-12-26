@@ -162,11 +162,13 @@ export class MultiSession {
         d, l, speed: vel, sideVel, yaw, rot, steer, pitch, roll, heave,
         brake, fw, rw, paused, wrecked, finished, reverseLight, carId, tint, life,
       }
+      // Generous snap thresholds prevent rubber-banding / teleporting on mobile networks
+      // with brief jitter or packet bursts at high speed.
       const hardSnap = !peer.target ||
-        peer.age > 1.8 ||
+        peer.age > 3.5 ||
         peer.life !== life ||
-        abs(peer.d - d) > 25 ||
-        abs(peer.l - l) > 6 ||
+        abs(peer.d - d) > 85 ||
+        abs(peer.l - l) > 9 ||
         paused || finished
 
       if (hardSnap) {
@@ -212,23 +214,30 @@ export class MultiSession {
       }
       peer.active = true
       const p = peer.target
-      // Advance both rendered peer and moving target for up to 0.35 s extrapolation
-      if (!p.paused && !p.finished && peer.age < 0.35) {
+      // Advance both rendered peer and moving target smoothly up to 0.90 s
+      // (with gentle coast damping after 0.45 s) so mobile jitter never jerks cars.
+      if (!p.paused && !p.finished && peer.age < 0.90) {
+        const dampCoast = peer.age > 0.45 ? max(0.35, 1 - (peer.age - 0.45) * 1.1) : 1
+        const prevSpeed = p.speed
+        p.speed *= dampCoast
         advance(p, dt)
+        p.speed = prevSpeed
         advance(peer, dt)
-        const alpha = 1 - exp(-dt * (peer.age < 0.14 ? 22 : 12))
+        const alphaState = 1 - exp(-dt * (peer.age < 0.16 ? 16 : 9))
+        const alphaPos = 1 - exp(-dt * (peer.age < 0.16 ? 10.5 : 6.5))
+        const alphaLat = 1 - exp(-dt * 13)
         for (const key of SMOOTH_FIELDS) {
-          peer[key] += (p[key] - peer[key]) * alpha
+          peer[key] += (p[key] - peer[key]) * alphaState
         }
-        peer.d += (p.d - peer.d) * alpha
-        peer.l += (p.l - peer.l) * alpha
-        peer.yaw = wrap(peer.yaw + wrap(p.yaw - peer.yaw) * alpha)
+        peer.d += (p.d - peer.d) * alphaPos
+        peer.l += (p.l - peer.l) * alphaLat
+        peer.yaw = wrap(peer.yaw + wrap(p.yaw - peer.yaw) * alphaLat)
         peer.frontWheel += dt * peer.speed / 0.343
         peer.rearWheel += dt * peer.speed / 0.351
-      } else if (peer.age >= 0.35 && !p.paused && !p.finished) {
+      } else if (peer.age >= 0.90 && !p.paused && !p.finished) {
         // Gently decay velocity during prolonged packet loss instead of teleporting
-        peer.speed *= max(0, 1 - dt * 1.6)
-        peer.sideVel *= max(0, 1 - dt * 2.5)
+        peer.speed *= max(0, 1 - dt * 1.4)
+        peer.sideVel *= max(0, 1 - dt * 2.2)
       }
       this.list.push(peer)
     }

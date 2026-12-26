@@ -266,3 +266,32 @@ test('WebSocket room creation enforces per-IP rate limiting', async t => {
   }
   assert.equal(rateHit, true, 'Expected WS create attempts to trigger per-IP rate limit')
 })
+
+test('Private room owner can return everyone to lobby cleanly without closing room', async t => {
+  const { info, keys } = await makeServer(t)
+  const host = await openClient(info.origin)
+  const guest = await openClient(info.origin)
+  t.after(() => { host.ws.close(); guest.ws.close() })
+
+  const createdP = waitFor(host.ws, m => m.t === 'joined')
+  host.ws.send(JSON.stringify({ t: 'create', creatorKey: keys.k1.key, name: 'Host', setup: { sector: 0, sky: 0, weather: 0, raceMinutes: 5 } }))
+  const created = await createdP
+
+  const joinedP = waitFor(guest.ws, m => m.t === 'joined')
+  guest.ws.send(JSON.stringify({ t: 'join', code: created.room.code, name: 'MobileGuest' }))
+  await joinedP
+
+  const hStart = waitFor(host.ws, m => m.t === 'started')
+  const gStart = waitFor(guest.ws, m => m.t === 'started')
+  host.ws.send(JSON.stringify({ t: 'start' }))
+  await Promise.all([hStart, gStart])
+
+  const hBack = waitFor(host.ws, m => m.t === 'returned_lobby')
+  const gBack = waitFor(guest.ws, m => m.t === 'returned_lobby')
+  host.ws.send(JSON.stringify({ t: 'return_lobby' }))
+  const [rbH, rbG] = await Promise.all([hBack, gBack])
+  assert.equal(rbH.room.phase, 'lobby')
+  assert.equal(rbG.room.phase, 'lobby')
+  assert.equal(rbH.room.playerCount, 2)
+  assert.equal(rbH.room.code, created.room.code)
+})

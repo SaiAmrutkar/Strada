@@ -62,6 +62,7 @@ export class MultiplayerController {
       onRoom: room => this.handleRoom(room),
       onStarted: msg => this.handleStarted(msg),
       onRaceEnd: msg => this.handleRaceEnd(msg),
+      onReturnedLobby: msg => this.handleReturnedLobby(msg),
       onSnapshot: (batch, ts) => this.session?.applySnapshot(batch, ts),
       onPlayerLeft: msg => this.session?.removeSlot(msg.slot),
       onEnded: reason => this.handleEnded(reason),
@@ -222,9 +223,35 @@ export class MultiplayerController {
       ? `Round ${msg.results.round} finished! Winner: ${winner.name} (+${winner.gained} pts)`
       : `Round ${msg.results?.round || 1} finished!`
     this.noticeTone = 'ok'
+    this.startedRoomCode = ''
+    this.app.state.mp = null
+    this.app.state.finished = false
+    this.hideTags()
     this.session?.syncRoster(msg.room)
     this.app.menu.show('mpLobby')
     this.updateCornerPill()
+  }
+
+  handleReturnedLobby(msg) {
+    this.notice = 'Returned to room lobby. Ready for next race or Free Drive!'
+    this.noticeTone = 'info'
+    this.startedRoomCode = ''
+    this.app.state.mp = null
+    this.app.state.finished = false
+    this.hideTags()
+    this.session?.syncRoster(msg.room)
+    this.app.menu.show('mpLobby')
+    this.updateCornerPill()
+  }
+
+  handleFinish() {
+    this.app.hud.toast('Reached Punta Stella!', 3.2)
+    this.app.state.finished = false
+    if (this.room?.mode === 'private' && this.isOwner) {
+      this.client.returnToLobby()
+    } else {
+      this.app.menu.show('mpLobby')
+    }
   }
 
   enterTrack(room) {
@@ -249,7 +276,7 @@ export class MultiplayerController {
     s.l = col === 0 ? -1.75 : 1.75
     this.session.resetCar()
     this.session.lastSend = 0
-    this.session.maybeSend(s, a.prefs, false, performance.now() + 1000)
+    this.client.sendState(this.session.encodeLocal(s, a.prefs, false))
     s.updateTraffic(0)
     this.searchState = 'connected'
     this.showRoster = false
@@ -586,6 +613,18 @@ export class MultiplayerController {
     if (name === 'create') { await this.createPrivate(); return }
     if (name === 'join') { await this.joinPrivate(); return }
     if (name === 'start') { this.client.startSession(); return }
+    if (name === 'start-free') {
+      if (this.room && this.isOwner) {
+        this.raceMinutes = 0
+        this.client.updateSetup({ ...this.room.setup, raceMinutes: 0 })
+        this.client.startSession()
+      }
+      return
+    }
+    if (name === 'back-lobby') {
+      if (this.room && this.isOwner) this.client.returnToLobby()
+      return
+    }
     if (name === 'leave') { this.leaveSession(false); return }
     if (name === 'close-room') { this.leaveSession(true); return }
     if (name === 'regroup') { this.regroup(); return }
@@ -766,6 +805,9 @@ export class MultiplayerController {
       if (r.phase === 'lobby') {
         if (this.isOwner) {
           actions.unshift(row('start', r.round > 0 ? 'Start next race' : 'Start session', 'resume', true))
+          if (r.round > 0 && (r.setup?.raceMinutes ?? 0) > 0) {
+            actions.push(row('start-free', 'Free Drive (same room)', 'road'))
+          }
           actions.push(adjust('mp-mode', 'Session mode', modeName, 'chequers'))
           actions.push(adjust('mp-sector', 'Start region', loc, 'pin'))
           actions.push(adjust('mp-sky', 'Time of day', skyName, 'sun'))
@@ -776,6 +818,9 @@ export class MultiplayerController {
       } else {
         actions.unshift(row('resume', 'Return to road', 'resume', true))
         actions.push(row('regroup', 'Regroup to nearest', 'duo'))
+        if (this.isOwner && r.mode === 'private') {
+          actions.push(row('back-lobby', 'Bring everyone to lobby', 'left'))
+        }
       }
       if (this.isOwner && r.mode === 'private') {
         actions.push(row('close-room', 'Close room', 'close'))

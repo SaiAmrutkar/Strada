@@ -371,7 +371,7 @@ export class Strada {
     if(type==='split')hud.toast(this.sectors.notice(s,this.trial,this.prefs.rival),3)
     if(type==='finish'){
       if(s.pair){this.menu.show('duoFinish');return}
-      if(s.mp){this.hud.toast('Reached Punta Stella!',4);this.menu.show('mpLobby');return}
+      if(s.mp){this.mp.handleFinish();return}
       if(s.racing&&s.valid&&(!this.prefs.best||s.timing<this.prefs.best)){
         this.record=true;this.prefs.best=s.timing;this.save()
       }

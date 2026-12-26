@@ -331,6 +331,10 @@ export class MpClient {
         this.room = msg.room
         this.hooks.onRaceEnd?.(msg)
         break
+      case 'returned_lobby':
+        this.room = msg.room
+        this.hooks.onReturnedLobby?.(msg)
+        break
       case 'snap':
         this.hooks.onSnapshot?.(msg.p, msg.ts)
         break
@@ -376,6 +380,10 @@ export class MpClient {
 
   startSession() {
     this.send({ t: 'start' })
+  }
+
+  returnToLobby() {
+    this.send({ t: 'return_lobby' })
   }
 
   updateSetup(setup) {
