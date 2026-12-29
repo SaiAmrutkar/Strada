@@ -245,12 +245,20 @@ export class MultiplayerController {
   }
 
   handleFinish() {
-    this.app.hud.toast('Reached Punta Stella!', 3.2)
-    this.app.state.finished = false
+    const a = this.app
+    a.hud.toast('Reached Punta Stella! Returning everyone to lobby…', 3.2)
+    // Send one final frame with the finished flag (4) so the server immediately
+    // ranks everyone and brings the entire room back to the lobby automatically.
+    if (this.session) {
+      this.client.sendState(this.session.encodeLocal({ ...a.state, finished: true }, a.prefs, false))
+    }
+    a.state.finished = false
     if (this.room?.mode === 'private' && this.isOwner) {
-      this.client.returnToLobby()
+      setTimeout(() => {
+        if (this.room?.phase === 'driving') this.client.returnToLobby()
+      }, 600)
     } else {
-      this.app.menu.show('mpLobby')
+      a.menu.show('mpLobby')
     }
   }
 

@@ -295,3 +295,33 @@ test('Private room owner can return everyone to lobby cleanly without closing ro
   assert.equal(rbH.room.playerCount, 2)
   assert.equal(rbH.room.code, created.room.code)
 })
+
+test('Crossing finish line (flags & 4) automatically ranks everyone and returns all players to lobby', async t => {
+  const { info, keys } = await makeServer(t)
+  const host = await openClient(info.origin)
+  const guest = await openClient(info.origin)
+  t.after(() => { host.ws.close(); guest.ws.close() })
+
+  const createdP = waitFor(host.ws, m => m.t === 'joined')
+  host.ws.send(JSON.stringify({ t: 'create', creatorKey: keys.k1.key, name: 'Host', setup: { sector: 0, sky: 0, weather: 0, raceMinutes: 5 } }))
+  const created = await createdP
+
+  const joinedP = waitFor(guest.ws, m => m.t === 'joined')
+  guest.ws.send(JSON.stringify({ t: 'join', code: created.room.code, name: 'WinnerGuest' }))
+  await joinedP
+
+  const hStart = waitFor(host.ws, m => m.t === 'started')
+  const gStart = waitFor(guest.ws, m => m.t === 'started')
+  host.ws.send(JSON.stringify({ t: 'start' }))
+  await Promise.all([hStart, gStart])
+
+  const hEnd = waitFor(host.ws, m => m.t === 'race_end')
+  const gEnd = waitFor(guest.ws, m => m.t === 'race_end')
+  // Guest sends finished flag (4) at the finish line
+  guest.ws.send(JSON.stringify({ t: 's', s: sampleState(23999, 0, 30, 1, 2, 0).map((v, i) => i === 13 ? 4 : v) }))
+  const [eH, eG] = await Promise.all([hEnd, gEnd])
+  assert.equal(eH.room.phase, 'lobby')
+  assert.equal(eG.room.phase, 'lobby')
+  assert.equal(eH.results.podium[0].name, 'WinnerGuest')
+  assert.equal(eH.results.podium[0].gained, 25)
+})

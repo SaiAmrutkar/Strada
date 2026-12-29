@@ -173,7 +173,7 @@ export function stepChassis(s,input,dt){
   s.throttle=damp(s.throttle,gas,gas>s.throttle?19:31,dt)
   s.hand=damp(s.hand,hand,hand>s.hand?13:8,dt)
   s.brake=damp(s.brake,stop,26,dt)
-  s.angle=damp(s.angle,turn,auto?19:turn===0?14.2:turn*s.angle<0?13.8:9.8,dt)
+  s.angle=damp(s.angle,turn,auto?19:turn===0?15.5:turn*s.angle<0?16:12.2,dt)
   const u=s.vel,v=s.sideVel,r=s.rot,speed=abs(u)
   const slope=grade(s.d)
   const incline=bank(s.d)-.00234*s.l
@@ -205,12 +205,12 @@ export function stepChassis(s,input,dt){
   const beta=atan2(v,max(2.4,speed))
   const course=s.yaw+dir*beta
   const reverse=dir<0
-  const inputMax=min(speed*.887*cfg.lock/cfg.wb,grip*(pilot?1.06:1.2)/max(3,speed))
+  const inputMax=min(speed*(auto?.887:.91)*cfg.lock/cfg.wb,grip*(auto?1.06:pilot?1.14:1.26)/max(3,speed))
   const preview=curve(s.d+u*(auto ? .138:.103))
-  // Timed sectors deliberately leave most of each turn to the driver.
-  const feed=auto?1:s.racing?(tour ? .281:.143):(tour ? .889:.436)
+  // Keep autopilot rock-steady while giving human drivers Forza-smooth corner authority.
+  const feed=auto?1:s.racing?(tour ? .25:.13):(tour ? .62:.30)
   const rFeed=preview*u*feed/max(.82,1-s.l*preview)
-  const straighten=clamp(speed*.53,.06,pilot?3.92:2.89)
+  const straighten=auto?clamp(speed*.53,.06,3.92):clamp(speed*.44,.06,pilot?2.95:2.25)
   const headingError=clamp(course,-.47,.47)
   // Fade centerline assist at low speed, large spin angles, or right after impact
   // so post-crash recovery turns smoothly instead of fighting the driver's wheel.

@@ -442,8 +442,8 @@ export class RoomManager {
     this.broadcastRoom(room, { t: 'started', startedAt: now, room: this.roomInfo(room), now })
   }
 
-  finishRace(room, now = Date.now()) {
-    if (room.phase !== 'driving' || !room.raceEndsAt) return
+  finishRace(room, now = Date.now(), { force = false, winnerName = '' } = {}) {
+    if (room.phase !== 'driving' || (!room.raceEndsAt && !force)) return
     const ranked = [...room.players.values()]
       .map(p => ({ id: p.id, name: p.name, d: p.state ? p.state[0] : room.setup.sector * 4000 }))
       .sort((a, b) => b.d - a.d)
@@ -452,10 +452,11 @@ export class RoomManager {
       room.prixScores.set(entry.id, (room.prixScores.get(entry.id) || 0) + gained)
       return { place: idx + 1, id: entry.id, name: entry.name, gained, total: room.prixScores.get(entry.id) }
     })
-    room.lastResults = { round: room.round, endedAt: now, podium: results.slice(0, 5) }
+    room.lastResults = { round: room.round, endedAt: now, finishedBy: winnerName || results[0]?.name || '', podium: results.slice(0, 5) }
     room.phase = 'lobby'
     room.raceEndsAt = 0
     room.lastActiveAt = now
+    for (const p of room.players.values()) p.state = null
     this.broadcastRoom(room, { t: 'race_end', results: room.lastResults, room: this.roomInfo(room), now })
   }
 
@@ -593,6 +594,11 @@ export class RoomManager {
     player.lastSeenAt = now
     room.lastActiveAt = now
     room.dirty = true
+    // Automatically rank everyone and return the whole private room to lobby
+    // as soon as any player crosses Punta Stella during a race/session.
+    if (room.mode === 'private' && (validated[13] & 4) && room.phase === 'driving') {
+      this.finishRace(room, now, { force: true, winnerName: player.name })
+    }
   }
 
   sendInitialSnapshot(ws, room, now = Date.now()) {
