@@ -51,6 +51,7 @@ export class MultiplayerController {
     this.searchState = ''    // '' | 'searching' | 'connecting' | 'loading' | 'connected'
     this.busy = false
     this.showRoster = false
+    this.sideTab = 'drivers' // 'drivers' | 'board'
     this.serverStatus = null
     this.session = null
     this.startedRoomCode = ''
@@ -614,6 +615,8 @@ export class MultiplayerController {
       return
     }
     if (name === 'cancel-search') { this.cancelSearch(); return }
+    if (name === 'side-drivers') { this.sideTab = 'drivers'; this.refreshPage(); return }
+    if (name === 'side-board') { this.sideTab = 'board'; this.refreshPage(); return }
     if (name === 'tab-join') { this.privateTab = 'join'; this.notice = ''; this.refreshPage(); return }
     if (name === 'tab-create') { this.privateTab = 'create'; this.notice = ''; this.refreshPage(); return }
     if (name === 'verify-key') { await this.verifyKey(); return }
@@ -841,11 +844,33 @@ export class MultiplayerController {
           `</ol></div>`
         : ''
 
+      const boardRows = r.phase === 'driving' && this.session
+        ? this.session.standings(this.app.state).map((row, idx) =>
+          `<li class="mpPlayer mpRankRow"><span class="mpRank">#${idx + 1}</span>` +
+          `<span class="mpName">${esc(row.name)}</span>` +
+          `${row.me ? '<em class="mpTag">You</em>' : ''}` +
+          `<small class="mpCar">${(row.d / 1000).toFixed(2)} km</small></li>`
+        ).join('')
+        : [...(r.players || [])]
+          .sort((a, b) => (b.points || 0) - (a.points || 0) || a.slot - b.slot)
+          .map((p, idx) =>
+            `<li class="mpPlayer mpRankRow"><span class="mpRank">#${idx + 1}</span>` +
+            `<span class="mpDot${p.connected ? ' on' : ''}"></span>` +
+            `<span class="mpName">${esc(p.name)}</span>` +
+            `${p.id === this.client.playerId ? '<em class="mpTag">You</em>' : ''}` +
+            `<small class="mpPts">${p.points || 0} pts</small></li>`
+          ).join('')
+
+      const sideTabs = `<div class="mpSideTabs" role="tablist">` +
+        `<button data-action="mp-side-drivers" role="tab" aria-selected="${this.sideTab === 'drivers'}">Drivers (${r.playerCount}/${r.maxPlayers})</button>` +
+        `<button data-action="mp-side-board" role="tab" aria-selected="${this.sideTab === 'board'}">Leaderboard</button>` +
+        `</div>`
+
       return `<div class="stack lobbyBody">${noticeHtml}${podiumHtml}${qr}` +
         actions.join('') + `</div>` +
-        `<aside class="mpSideRoster" aria-label="Joined players">` +
-        `<div class="mpSideHead"><strong>Drivers</strong><span>${r.playerCount}/${r.maxPlayers}</span></div>` +
-        `<ul class="mpRoster">${players}</ul></aside>`
+        `<aside class="mpSideRoster" aria-label="Drivers and Leaderboard">` +
+        `${sideTabs}` +
+        `<ul class="mpRoster">${this.sideTab === 'board' ? boardRows : players}</ul></aside>`
     }
 
     return `<div class="stack lobbyBody">${noticeHtml}<p class="driveNote">Choose Quick Match or Private Room to drive with up to 32 players.</p></div>`

@@ -446,6 +446,42 @@
   box-shadow: 0 12px 32px #02060a80;
   z-index: 4;
 }
+.mpSideTabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.mpSideTabs button {
+  padding: 6px 8px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: #c1ccd4;
+  background: #ffffff0a;
+  border: 1px solid #e6f2ff1f;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.mpSideTabs button[aria-selected="true"] {
+  background: #ffbe38;
+  border-color: #ffbe38;
+  color: #131512;
+}
+.mpRank {
+  font-weight: 700;
+  color: #ffcb60;
+  min-width: 24px;
+  font-variant-numeric: tabular-nums;
+}
+.mpPts {
+  margin-left: auto;
+  color: #7ee8c7;
+  font-weight: 700;
+  font-size: .86em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
 .mpSideHead {
   display: flex;
   align-items: center;

@@ -205,10 +205,11 @@ export function stepChassis(s,input,dt){
   const beta=atan2(v,max(2.4,speed))
   const course=s.yaw+dir*beta
   const reverse=dir<0
-  const inputMax=min(speed*(auto?.887:.91)*cfg.lock/cfg.wb,grip*(auto?1.06:pilot?1.14:1.26)/max(3,speed))
+  const inputMax=min(speed*(auto?.887:.915)*cfg.lock/cfg.wb,grip*(auto?1.06:pilot?1.15:1.28)/max(3,speed))
   const preview=curve(s.d+u*(auto ? .138:.103))
-  // Keep autopilot rock-steady while giving human drivers Forza-smooth corner authority.
-  const feed=auto?1:s.racing?(tour ? .25:.13):(tour ? .62:.30)
+  // Keep autopilot rock-steady while yielding smoothly whenever a human actively steers to dodge/carve.
+  const driverOverride=(!auto&&abs(turn)>.08)?.55:1
+  const feed=auto?1:(s.racing?(tour ? .25:.13):(tour ? .62:.30))*driverOverride
   const rFeed=preview*u*feed/max(.82,1-s.l*preview)
   const straighten=auto?clamp(speed*.53,.06,3.92):clamp(speed*.44,.06,pilot?2.95:2.25)
   const headingError=clamp(course,-.47,.47)
