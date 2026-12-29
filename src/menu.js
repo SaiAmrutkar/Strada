@@ -234,9 +234,7 @@ export class Menu {
     if(this.page==='credits'){
       body='<div class="stack lobbyBody">'+
         '<div class="dataRows">'+
-        '<div><span>Project &amp; Multiplayer Edition</span><b>Sai Amrutkar</b></div>'+
-        '<div><span>Original Game &amp; World</span><b>Leonxlnx (Strada)</b></div>'+
-        '<div><span>Engine &amp; Networking</span><b>Three.js · WebSockets · Vite</b></div>'+
+        '<div><span>Created By</span><b>Sai Amrutkar</b></div>'+
         '</div>'+
         '<p class="driveNote">Built for up to 32 simultaneous drivers on Passo Sera. Thanks for playing!</p>'+
         row('back','Back','left')+
