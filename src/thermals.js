@@ -134,6 +134,8 @@ export function stepAero(s,dt){
   const density=1.225*(288.15/(ride.ambientC+273.15))*(1-.000118*height)
   const pressurePa=.5*density*max(0,s.vel)**2
   const blade=ride.wingStroke*travel,brake=ride.wingBrake*travel
-  ride.wingDownN=pressurePa*(.128*blade+.308*brake)
-  ride.wingDragN=pressurePa*(.018*blade+.051*brake+.049*brake*brake)
+  const spoilerBoost=s.spoilerMode===1?.45:s.spoilerMode===2?1.65:1
+  const aeroUp=s.aeroMult||1
+  ride.wingDownN=pressurePa*(.128*blade+.308*brake)*spoilerBoost*aeroUp
+  ride.wingDragN=pressurePa*(.018*blade+.051*brake+.049*brake*brake)*(s.spoilerMode===1?.6:s.spoilerMode===2?1.28:1)
 }

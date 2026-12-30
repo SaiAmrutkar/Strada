@@ -12,6 +12,8 @@ import {lineup,colours} from './motor.js'
 import {designOptions,designFor,raceNumbers} from './livery.js'
 import {weatherNames} from './climate.js'
 import {tracks} from './audio.js'
+import {prettyKey, DEFAULT_KEYBINDS} from './input.js'
+import {ACHIEVEMENTS, INTERIOR_TRIMS, SPOILER_MODES, ENGINE_MODES, UPGRADE_COSTS} from './progress.js'
 const $=id=>document.getElementById(id)
 const row=(id,label,pic,right='')=>'<button class="row" data-action="'+id+'">'+(pic?.startsWith('#')?'<span class="ordinal">'+pic.slice(1)+'</span>':pic?icon(pic):'')+'<span>'+label+'</span>'+(right?'<span class="end">'+right+'</span>':'')+'</button>'
 const adjust=(id,label,right,pic)=>row(id,label,pic,icon('left',14)+right+icon('arrow',14))
@@ -23,6 +25,9 @@ const labels={
   quality:qualityNames,frameLimit:['60 FPS','30 FPS','Display'],
   sky:['Journey','Afternoon','Sunset'],weather:weatherNames,
   camera:['Chase','Wide','Hood','Bumper','Cockpit'],
+  spoiler:SPOILER_MODES,
+  engineMode:ENGINE_MODES,
+  countdown:['Off','3 sec','5 sec'],
   track:tracks,assist:['Tour','Sport'],gearbox:['Automatic','Paddles'],rival:['Auto','Pace car','Off']
 }
 function drawRoute(s,imperial,bookmark){
@@ -184,7 +189,7 @@ export class Menu {
   build(){
     const {state:s,prefs:p}=this.app
     const event=s.racing||s.competing
-    const labelsMap={credits:'Credits',mpHub:'Home',mpQuick:'Quick Match',mpPrivate:'Private Room',mpLobby:'Multiplayer Lobby',lobby:'Private drive',duoFinish:'Punta Stella',exitPair:'End drive?',pause:'Pause',race:'Road race',standings:'Standings',endRace:'Leave race',settings:'Settings',garage:'Garage',workshop:'Design',controls:'Controls',route:'The route',lookouts:'Scenic starts',viewpoint:'Travel',trial:'Time trial',finish:'Finish',splits:'Sector times',restart:'Restart',endTrial:'Leave trial',travel:'Travel',bookmark:'Continue'}
+    const labelsMap={profile:'Profile & Badges',credits:'Credits',mpHub:'Home',mpQuick:'Quick Match',mpPrivate:'Private Room',mpLobby:'Multiplayer Lobby',lobby:'Private drive',duoFinish:'Punta Stella',exitPair:'End drive?',pause:'Pause',race:'Road race',standings:'Standings',endRace:'Leave race',settings:'Settings',garage:'Garage',workshop:'Design',controls:'Controls',route:'The route',lookouts:'Scenic starts',viewpoint:'Travel',trial:'Time trial',finish:'Finish',splits:'Sector times',restart:'Restart',endTrial:'Leave trial',travel:'Travel',bookmark:'Continue'}
     const km=km=>(km*(p.imperial?.621371:1)).toFixed(1)+(p.imperial?' mi':' km')
     const car=lineup[s.carId]
     const mark=this.app.journey.option(s)
@@ -201,7 +206,7 @@ export class Menu {
         mpLobbyBtn+
         (!event&&this.app.mp.online&&!this.app.mp.room?row('mp-open-quick','Quick Match','duo')+row('mp-open-private','Private Room','duoKey'):'')+
         bookmark+row('route','Route map','pin')+challenge+times+
-        row('photo','Photo mode','photo')+row('settings','Settings','tune')+row('controls','Controls','controls')+row('credits','Credits','flag')+row('mpHub','Home screen','left')+row('restart','Restart','restart')+'</nav>'
+        row('photo','Photo mode','photo')+row('profile','Profile & Badges','check')+row('settings','Settings','tune')+row('controls','Controls','controls')+row('credits','Credits','flag')+row('mpHub','Home screen','left')+row('restart','Restart','restart')+'</nav>'
       if(s.mp){
         body='<nav>'+row('resume','Resume','resume')+
           row('mp-open-lobby','Room & players','duo')+
@@ -235,10 +240,37 @@ export class Menu {
       body='<div class="stack lobbyBody">'+
         '<div class="dataRows">'+
         '<div><span>Created By</span><b>Sai Amrutkar</b></div>'+
+        '<div><span>Game Tester</span><b>Ishaan Podder</b></div>'+
         '</div>'+
         '<p class="driveNote">Built for up to 32 simultaneous drivers on Passo Sera. Thanks for playing!</p>'+
         row('back','Back','left')+
         '</div>'
+      footer=backHint
+    }
+    if(this.page==='profile'){
+      const prog=this.app.progress.data
+      const badges=ACHIEVEMENTS.map(b=>{
+        const got=prog.badges.includes(b.id)
+        return '<div><span>'+(got?'✓ ':'○ ')+b.title+' <small>('+b.desc+')</small></span><b>'+(got?'UNLOCKED':'+'+b.reward+' ◉')+'</b></div>'
+      }).join('')
+      const timesHtml=prog.bestTimes.length
+        ? prog.bestTimes.slice(0,5).map((t,i)=>'<div><span>#'+(i+1)+' '+t.car+'</span><b>'+timeStr(t.sec)+'</b></div>').join('')
+        : '<div><span>No time trial records yet</span><b>—</b></div>'
+      const globalList=this.app.mp?.globalTimes||[]
+      const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+      const globalHtml=globalList.length
+        ? globalList.slice(0,8).map((t,i)=>'<div><span>#'+(i+1)+' '+esc(t.name)+' ['+esc(t.plate||'STRADA')+'] · '+esc(lineup[t.carId]?.name||'Car')+'</span><b>'+timeStr(t.sec)+'</b></div>').join('')
+        : '<div><span>'+(this.app.mp?.online?'No global times posted yet':'Connect online to view global times')+'</span><b>—</b></div>'
+      body='<div class="stack lobbyBody">'+
+        stats([['Strada Coins',prog.coins+' ◉'],['Distance driven',prog.totalKm.toFixed(1)+' km'],['Top speed',prog.topSpeed+' km/h'],['Number plate',prog.plate],['Interior trim',INTERIOR_TRIMS[prog.interior]]])+
+        '<label for="plateInput" class="driveTag">Custom Number Plate</label>'+
+        '<input id="plateInput" class="mpInput" maxlength="8" placeholder="STRADA" value="'+prog.plate+'">'+
+        row('save-plate','Save Plate','check')+
+        adjust('interior-trim','Interior Trim',INTERIOR_TRIMS[prog.interior])+
+        '<div class="kicker">Achievements ('+prog.badges.length+'/'+ACHIEVEMENTS.length+')</div><div class="dataRows">'+badges+'</div>'+
+        '<div class="kicker">Best Time Trial Runs</div><div class="dataRows">'+timesHtml+'</div>'+
+        '<div class="kicker">Global Time Trial Leaderboard</div><div class="dataRows">'+globalHtml+'</div>'+
+        row('back','Back','left')+'</div>'
       footer=backHint
     }
     if(this.page==='duoFinish'||this.page==='exitPair'){
@@ -248,8 +280,15 @@ export class Menu {
       footer=done?'':backHint
     }
     if(this.page==='controls'){
-      const keys=[['Accelerate',['W','↑']],['Brake / Reverse',['S','↓']],['Steer',['A','D','←','→']],['Handbrake',['Space']],['Paddles down / up',['Z','X']],['Recover & repair',['R']],['Camera',['C']],['Look left / right',['Q','E']],['Look back',['B']],['Cruise',['V']],['Photo mode',['P']],['Toggle HUD',['H']],['Sound / Next song',['M','N']],['Fullscreen',['F']],['Pause',['Esc']]]
-      body='<div class="stack">'+stats(keys.map(([name,keys])=>[name,keys.map(v=>'<kbd>'+v+'</kbd>').join('')]))+'<div class="detail">Controller · Left stick to steer. Triggers for throttle and brake. Right stick to look around or pull it down to look back. LB and RB shift in Paddles mode. A for the handbrake, Y for camera, X for recovery and Menu to pause. In Photo mode, press C to cycle through three exterior views and four cabin views. Use F and G or LB and RB for aperture and focus.</div></div>'
+      const bindRows=[
+        ['throttle','Accelerate'],['brake','Brake / Reverse'],['left','Steer Left'],['right','Steer Right'],
+        ['hand','Handbrake'],['recover','Repair & Recover'],['camera','Switch Camera'],
+        ['engine','Engine Start / Off'],['spoiler','Spoiler Mode'],['engineMode','Engine Mode'],
+      ]
+      const kb=p.keybinds||DEFAULT_KEYBINDS
+      const rebindHtml=bindRows.map(([act,label])=>row('rebind-'+act,label,'controls',this.rebinding===act?'Press a key…':prettyKey(kb[act]||DEFAULT_KEYBINDS[act]))).join('')
+      body='<div class="stack"><div class="kicker">Click any control to rebind (Esc cancels)</div>'+rebindHtml+row('reset-keys','Reset default keys','restart')+
+        '<div class="detail">Controller · Left stick to steer. Triggers for throttle/brake. A handbrake, Y camera, X repair, LB/RB shift in Paddles mode.</div></div>'
       if(matchMedia('(pointer:coarse)').matches){
         const sliding=p.steering===0
         body='<div class="stack touchGuide">'+
@@ -268,8 +307,14 @@ export class Menu {
     }
     if(this.page==='garage'){
       const paint=p.paints[s.carId]
-      body='<div class="stack"><div class="kicker">Verona &nbsp; / &nbsp; '+car.year+'</div><div class="subhead">'+car.name+'</div><div class="detail">'+car.type+'</div>'+
-       stats([['Power',car.power+' hp'],['Curb weight',car.weight.toLocaleString('en-US')+' kg'],['Top speed',Math.round(car.speed*(p.imperial?.621371:1))+(p.imperial?' mph':' km/h')]])+
+      const prog=this.app.progress
+      const up=prog.carUpgrades(s.carId)
+      const engCost=up.engine<3?UPGRADE_COSTS[up.engine+1]+' ◉':'MAX'
+      const aeroCost=up.aero<3?UPGRADE_COSTS[up.aero+1]+' ◉':'MAX'
+      body='<div class="stack"><div class="kicker">Coins: '+prog.data.coins+' ◉ &nbsp; / &nbsp; Plate: '+prog.data.plate+'</div><div class="subhead">'+car.name+'</div><div class="detail">'+car.type+'</div>'+
+       stats([['Power',Math.round(car.power*prog.engineMult(s.carId))+' hp (Lv '+up.engine+')'],['Downforce','Lv '+up.aero+' · '+SPOILER_MODES[p.spoiler||0]],['Curb weight',car.weight.toLocaleString('en-US')+' kg'],['Top speed',Math.round(car.speed*prog.engineMult(s.carId)*(p.imperial?.621371:1))+(p.imperial?' mph':' km/h')]])+
+       row('buy-engine','Upgrade Engine (Lv '+up.engine+'/3)','tune',engCost)+
+       row('buy-aero','Upgrade Grip & Spoiler (Lv '+up.aero+'/3)','sun',aeroCost)+
        '<div class="kicker">'+colours[paint][0]+'</div><div class="swatches">'+colours.map(([label,hex],i)=>'<button data-action="paint-'+i+'" aria-label="'+label+'" title="'+label+'" class="swatch '+(i===paint?'on':'')+'" style="--color:'+hex+'"></button>').join('')+'</div>'+
        lineup.map((v,i)=>row('car-'+i,v.name,'#0'+(i+1),s.carId===i?icon('check'):'')).join('')+
        row('workshop','Customise','tune',icon('arrow',15))+'</div>'
@@ -425,6 +470,47 @@ export class Menu {
       }
       return
     }
+    if(name==='save-plate'){
+      const el=document.getElementById('plateInput')
+      app.progress.setPlate(el?.value||'STRADA')
+      if(app.mp?.room)app.mp.client.updateProfile(app.mp.profile())
+      app.audio.cue('confirm')
+      this.build()
+      return
+    }
+    if(name==='interior-trim'){
+      app.progress.setInterior(app.progress.data.interior+step)
+      app.audio.cue('tap')
+      this.build()
+      return
+    }
+    if(name==='buy-engine'||name==='buy-aero'){
+      const kind=name==='buy-engine'?'engine':'aero'
+      const res=app.progress.buyUpgrade(s.carId,kind,(m,t)=>app.hud.toast(m,t))
+      if(!res.ok)app.hud.toast(res.error,2)
+      else{app.applyPrefs();app.hud.toast('Upgraded '+kind+' to Lv '+res.level+'!',2)}
+      this.build()
+      return
+    }
+    if(name==='reset-keys'){
+      p.keybinds={...DEFAULT_KEYBINDS}
+      app.save()
+      this.rebinding=null
+      app.audio.cue('tap')
+      this.build()
+      return
+    }
+    if(name.startsWith('rebind-')){
+      const act=name.slice(7)
+      this.rebinding=act
+      this.build()
+      app.input.rebinding=code=>{
+        this.rebinding=null
+        if(code){p.keybinds[act]=code;app.save();app.audio.cue('confirm')}
+        this.build()
+      }
+      return
+    }
     if(name.startsWith('mp-')){
       app.audio.cue('tap')
       const sub=name.slice(3)
@@ -559,6 +645,14 @@ export class Menu {
     if(name==='travelNow'){app.restart(this.choice*STAGE,'drive');return}
     if(name==='garage')this.go(name,s.carId)
     else if(name==='trial'&&s.racing)this.go('endTrial')
-    else this.go(name)
+    else{
+      this.go(name)
+      if(name==='profile'&&app.mp?.online){
+        app.mp.client.fetchLeaderboard().then(list=>{
+          app.mp.globalTimes=list
+          if(this.page==='profile')this.build()
+        })
+      }
+    }
   }
 }

@@ -61,7 +61,10 @@ export class MultiplayerController {
       onConnection: state => this.handleConnection(state),
       onJoined: msg => this.handleJoined(msg),
       onRoom: room => this.handleRoom(room),
-      onStarted: msg => this.handleStarted(msg),
+      onStarted: msg => {
+        this.app.progress?.unlock('mp_race', (m, t) => this.app.hud.toast(m, t))
+        this.handleStarted(msg)
+      },
       onRaceEnd: msg => this.handleRaceEnd(msg),
       onReturnedLobby: msg => this.handleReturnedLobby(msg),
       onSnapshot: (batch, ts) => this.session?.applySnapshot(batch, ts),
@@ -119,6 +122,7 @@ export class MultiplayerController {
     const id = this.app.state.carId
     return {
       name: this.name || 'Driver',
+      plate: this.app.progress?.data?.plate || 'STRADA',
       carId: id,
       tint: p.paints[id] ?? 0,
       design: p.designs[id] ?? [0, 0, 0],
@@ -220,6 +224,12 @@ export class MultiplayerController {
 
   handleRaceEnd(msg) {
     const winner = msg.results?.podium?.[0]
+    const me = (msg.results?.podium || []).find(p => p.id === this.client.playerId)
+    if (this.app.progress) {
+      const reward = me?.place === 1 ? 150 : me?.place === 2 ? 100 : me?.place === 3 ? 75 : 40
+      this.app.progress.addCoins(reward, (m, t) => this.app.hud.toast(m, t))
+      if (me && me.place <= 3) this.app.progress.unlock('podium', (m, t) => this.app.hud.toast(m, t))
+    }
     this.notice = winner
       ? `Round ${msg.results.round} finished! Winner: ${winner.name} (+${winner.gained} pts)`
       : `Round ${msg.results?.round || 1} finished!`
@@ -723,7 +733,8 @@ export class MultiplayerController {
         `<button data-action="resume" class="row duplex entry">${icon('resume')}<span>Solo Drive</span></button>` +
         row('open-quick', 'Quick Match', 'duo') +
         row('open-private', 'Private Room', 'duoKey') +
-        `<button data-action="garage" class="row duplex">${icon('car')}<span>Garage</span></button>` +
+        `<button data-action="garage" class="row duplex">${icon('car')}<span>Garage &amp; Upgrades</span></button>` +
+        `<button data-action="profile" class="row duplex">${icon('check')}<span>Profile &amp; Badges</span></button>` +
         `<button data-action="settings" class="row duplex">${icon('tune')}<span>Settings &amp; Graphics</span></button>` +
         `<button data-action="credits" class="row duplex">${icon('flag')}<span>Credits</span></button>` +
         `</nav></div>`
@@ -790,6 +801,7 @@ export class MultiplayerController {
         const isMe = p.id === this.client.playerId
         const ptsBadge = (r.round > 0 || p.points > 0) ? `<em class="mpTag owner">${p.points || 0} pts</em>` : ''
         const badges = [
+          p.plate ? `<em class="mpTag">${esc(p.plate)}</em>` : '',
           p.owner ? '<em class="mpTag owner">Host</em>' : '',
           isMe ? '<em class="mpTag">You</em>' : '',
           ptsBadge,

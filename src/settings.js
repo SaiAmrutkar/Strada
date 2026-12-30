@@ -19,6 +19,10 @@ export const groups=[
   ['Driving',[
     ['assist','Handling','Tour helps you hold a line. Sport gives the rear wheels more freedom to slide.'],
     ['gearbox','Transmission','Shift manually with paddles or let the gearbox choose.'],
+    ['spoiler','Spoiler aero','Auto adjusts dynamically, Low Drag boosts top speed, High Downforce grips corners.'],
+    ['engineMode','Engine mode','Eco saves smoothness, Sport balances, Race sharpens throttle and power.'],
+    ['countdown','Race countdown','Show a 3 s or 5 s Forza-style live launch countdown before races.'],
+    ['npcNoRepair','No NPC auto-repair','Damaged traffic cars stay wrecked instead of recovering automatically.'],
     ['traffic','Road traffic','Add passing cars and oncoming traffic in free drive.'],
     ['rival','Time trial rival','Follow your best run or the reference car.'],
     ['cinematic','Crash camera','Briefly slow down the view after a major collision.'],

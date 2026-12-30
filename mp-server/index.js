@@ -131,6 +131,7 @@ export function createMultiplayerServer(overrides = {}) {
   })
   const verifyLimiter = new RateLimiter(20, 60_000)
   const rooms = new RoomManager(config, keyStore, { verifyLimiter })
+  const leaderboard = [] // In-memory Time Trial top times (persists while server process stays warm)
   const startedAt = Date.now()
   const staticRoot = config.staticDir && existsSync(config.staticDir) ? resolve(config.staticDir) : ''
   const staticPrefix = staticRoot ? staticRoot + sep : ''
@@ -178,6 +179,33 @@ export function createMultiplayerServer(overrides = {}) {
         publicRooms: s.publicRooms,
         snapshotHz: s.snapshotHz,
       }, corsOrigin)
+    }
+
+    if (url.pathname === '/api/mp/leaderboard' && req.method === 'GET') {
+      return sendJson(res, 200, { entries: leaderboard.slice(0, 20) }, corsOrigin)
+    }
+
+    if (url.pathname === '/api/mp/leaderboard' && req.method === 'POST') {
+      if (origin && !isAllowedOrigin(origin, req.headers.host, config.allowedOrigins)) {
+        return sendJson(res, 403, { error: 'Origin rejected.' })
+      }
+      const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown').split(',')[0].trim()
+      if (!verifyLimiter.allow(ip)) {
+        return sendJson(res, 429, { error: 'Too many submissions.' }, corsOrigin)
+      }
+      let body
+      try { body = await readJsonBody(req) } catch { return sendJson(res, 400, { error: 'Invalid request.' }, corsOrigin) }
+      const sec = Number(body?.sec)
+      const carId = Number(body?.carId)
+      if (!Number.isFinite(sec) || sec < 120 || sec > 7200 || !Number.isInteger(carId) || carId < 0 || carId > 2) {
+        return sendJson(res, 400, { error: 'Invalid run data.' }, corsOrigin)
+      }
+      const name = String(body?.name || 'Driver').replace(/[\x00-\x1f\x7f<>`]/g, '').trim().slice(0, 20) || 'Driver'
+      const plate = String(body?.plate || 'STRADA').replace(/[^A-Z0-9 -]/gi, '').toUpperCase().trim().slice(0, 8) || 'STRADA'
+      leaderboard.push({ name, plate, carId, sec: Math.round(sec * 100) / 100, ts: Date.now() })
+      leaderboard.sort((a, b) => a.sec - b.sec)
+      if (leaderboard.length > 50) leaderboard.length = 50
+      return sendJson(res, 201, { ok: true, entries: leaderboard.slice(0, 20) }, corsOrigin)
     }
 
     if (url.pathname === '/api/mp/access/verify' && req.method === 'POST') {

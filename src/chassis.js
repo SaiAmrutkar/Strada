@@ -168,12 +168,15 @@ export function stepChassis(s,input,dt){
   const pilot=auto||tour
   const hand=s.wrecked?0:clamp(+input.hand||0,0,1)
   const turn=s.wrecked?0:clamp(+input.turn||0,-1,1)
-  const gas=s.wrecked?0:clamp(+input.throttle||0,0,1)
+  const engineOn=s.engineOn!==false
+  const engModeMult=s.engineMode===0?.82:s.engineMode===2?1.12:1
+  const engUp=s.engineMult||1
+  const gas=s.wrecked||!engineOn?0:clamp(+input.throttle||0,0,1)*engModeMult*engUp
   const stop=s.wrecked ? .83:clamp(+input.brake||0,0,1)
-  s.throttle=damp(s.throttle,gas,gas>s.throttle?19:31,dt)
+  s.throttle=damp(s.throttle,clamp(gas,0,1),gas>s.throttle?19:31,dt)
   s.hand=damp(s.hand,hand,hand>s.hand?13:8,dt)
   s.brake=damp(s.brake,stop,26,dt)
-  s.angle=damp(s.angle,turn,auto?19:turn===0?15.5:turn*s.angle<0?16:12.2,dt)
+  s.angle=damp(s.angle,turn,auto?19:turn===0?16.5:turn*s.angle<0?18.5:14.2,dt)
   const u=s.vel,v=s.sideVel,r=s.rot,speed=abs(u)
   const slope=grade(s.d)
   const incline=bank(s.d)-.00234*s.l
@@ -188,7 +191,9 @@ export function stepChassis(s,input,dt){
   const coefficient=car.grip*(1.274-.221*wet)*(pilot?1.065:1)
   stepAero(s,dt)
   const wingDown=s.ride.wingDownN/car.weight
-  const g=GRAVITY*(s.normalG+cfg.aero*speed*speed)+wingDown
+  const spoilerStatic=s.spoilerMode===2?.00018:s.spoilerMode===1?-.00004:0
+  const aeroBonus=max(0,(s.aeroMult||1)-1)*.00014
+  const g=GRAVITY*(s.normalG+(cfg.aero+spoilerStatic+aeroBonus)*speed*speed)+wingDown
   // The moving blade is 0.67 m behind the rear axle, about 1.07 m high.
   // Its additional force changes the balance as well as total tyre load.
   const aft=wingDown*(cfg.front+.67/cfg.wb)
@@ -229,7 +234,7 @@ export function stepChassis(s,input,dt){
   // The driver can smoothly oppose a damaged rack while steering clear of barriers.
   const rackPull=ride.rack*(abs(turn)>.15?.55:1)
   s.steerDemand=clamp((s.wrecked?0:desired)+rackPull,-cfg.lock,cfg.lock)
-  s.steer=damp(s.steer,s.steerDemand,19.5,dt)
+  s.steer=damp(s.steer,s.steerDemand,auto?19.5:24.5,dt)
   const sd=sin(s.steer),cd=cos(s.steer)
   const fwdFront=u*cd+(v+a*r)*sd
   const frontSlip=atan2(u*sd-(v+a*r)*cd,max(5.5,abs(fwdFront)))
@@ -277,9 +282,9 @@ export function stepChassis(s,input,dt){
   const yawSafe=clamp(grip/max(6,speed),.138,2.1)
   const counter=beta*stability*(1.62+smooth(.07,.184,abs(beta))*2.21)
   const corrective=clamp((target-r)*stability+counter,-3.83,3.83)
-  const spin=clamp((abs(r)-yawSafe*1.24)*5.58,0,6.6)*sign(r)
+  const spin=clamp((abs(r)-yawSafe*(auto?1.24:1.08))*5.58,0,6.6)*sign(r)
   const yawAcc=yawMoment+corrective-spin*(1-.63*s.hand)
-  const maxSpin=auto ? .32:.986
+  const maxSpin=auto ? .32:.86
   // Stability control arrests a developing spin before the car can face
   // backwards in this road corridor, but leaves the driven axle free to slip.
   const arrest=smooth(maxSpin*.561,maxSpin,abs(s.yaw))*smooth(.2,3,speed)

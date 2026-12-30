@@ -201,21 +201,23 @@ export function cruiseControls(s,dt){
     cruisePlan(s)
     s.nextPlan=s.time+.112
   }
-  s.cruiseLane=damp(s.cruiseLane,s.passing?-1.881:1.886,2.27,dt)
+  const passLane=s.passing?.wrecked?-2.12:-1.881
+  s.cruiseLane=damp(s.cruiseLane,s.passing?passLane:1.886,2.27,dt)
   const deficit=s.cruiseTarget-s.vel
   const correction=clamp((s.cruiseLane-s.l)*.466-s.lat*.108,-.963,.963)
   // A stationary obstacle needs a true stop while the passing lane is busy.
   if(s.cruiseTarget<.38&&s.vel<.85)return {turn:correction,throttle:0,brake:.32,hand:0}
   return {turn:correction,throttle:clamp(.24+deficit*.361,0,1),brake:clamp(-deficit*.178,0,.436),hand:0}
 }
-function moveCar(t,dt){
+function moveCar(t,dt,noRepair=false){
   const oldHeading=heading(t.d)
   const u=t.speed
   const k=curve(t.d)
   const ref=t.sign
   const cfg=setup[t.id]
   if(t.wrecked||t.delay>0){
-    t.delay=max(0,t.delay-dt)
+    // Option: disable NPC auto-recovery/repair when prefs.npcNoRepair is enabled.
+    if(!noRepair)t.delay=max(0,t.delay-dt)
     t.brake=1
     t.throttle=0
     t.pitch=damp(t.pitch,abs(u)>2?-.023:0,7.1,dt)
@@ -295,7 +297,7 @@ export function updateTraffic(s,dt){
   }
   for(const t of s.traffic){
     if(!t.active)continue
-    if(dt)moveCar(t,dt)
+    if(dt)moveCar(t,dt,s.npcNoRepair)
     const gap=t.d-s.d
     if(abs(gap)>462)continue
     for(const other of near){

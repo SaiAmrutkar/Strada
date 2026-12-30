@@ -106,6 +106,36 @@ export class MpClient {
     }
   }
 
+  async fetchLeaderboard() {
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), 5000)
+    try {
+      const res = await fetch(`${this.apiBase}/api/mp/leaderboard`, { cache: 'no-store', signal: controller.signal })
+      if (!res.ok) return []
+      const data = await res.json().catch(() => ({}))
+      return Array.isArray(data.entries) ? data.entries : []
+    } catch {
+      return []
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+
+  async submitLeaderboard({ name, plate, carId, sec }) {
+    try {
+      const res = await fetch(`${this.apiBase}/api/mp/leaderboard`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        cache: 'no-store',
+        body: JSON.stringify({ name, plate, carId, sec }),
+      })
+      const data = await res.json().catch(() => ({}))
+      return Array.isArray(data.entries) ? data.entries : null
+    } catch {
+      return null
+    }
+  }
+
   async verifyAccessPass(passcode) {
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), 6000)

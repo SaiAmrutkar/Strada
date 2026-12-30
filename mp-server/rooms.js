@@ -23,6 +23,11 @@ export function sanitizeName(raw, fallback = 'Driver') {
   return cleaned || fallback
 }
 
+export function sanitizePlate(raw) {
+  const cleaned = String(raw ?? '').replace(/[^A-Z0-9 -]/gi, '').toUpperCase().trim().slice(0, 8)
+  return cleaned || 'STRADA'
+}
+
 const PRIX_POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1]
 
 export function validSetup(s) {
@@ -137,6 +142,7 @@ export class RoomManager {
         id: p.id,
         slot: p.slot,
         name: p.name,
+        plate: p.plate || 'STRADA',
         carId: p.carId,
         tint: p.tint,
         design: p.design,
@@ -210,7 +216,7 @@ export class RoomManager {
     return room
   }
 
-  makePlayer(ws, { name, carId, tint, design }, slot) {
+  makePlayer(ws, { name, plate, carId, tint, design }, slot) {
     const now = Date.now()
     const id = randomUUID()
     const reconnectToken = randomBytes(24).toString('base64url')
@@ -219,6 +225,7 @@ export class RoomManager {
       slot,
       ws,
       name: sanitizeName(name, `Driver ${slot + 1}`),
+      plate: sanitizePlate(plate),
       carId: whole(carId, 0, 2) ? carId : 0,
       tint: whole(tint, 0, 7) ? tint : 0,
       design: sanitizeDesign(design),
@@ -475,6 +482,7 @@ export class RoomManager {
     if (!ctx) return
     const { room, player } = ctx
     if (msg.name !== undefined) player.name = sanitizeName(msg.name, player.name)
+    if (msg.plate !== undefined) player.plate = sanitizePlate(msg.plate)
     if (whole(msg.carId, 0, 2)) player.carId = msg.carId
     if (whole(msg.tint, 0, 7)) player.tint = msg.tint
     if (msg.design !== undefined) player.design = sanitizeDesign(msg.design)

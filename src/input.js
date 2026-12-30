@@ -4,12 +4,28 @@ import {Feedback} from './feedback.js'
 
 const commands={
   Escape:'pause',KeyP:'photo',KeyH:'hud',KeyC:'camera',KeyV:'pilot',
-  KeyM:'sound',KeyN:'next',KeyF:'full',KeyR:'recover',KeyX:'upshift',KeyZ:'downshift'
+  KeyM:'sound',KeyN:'next',KeyF:'full',KeyR:'recover',KeyX:'upshift',KeyZ:'downshift',
+  KeyI:'engine',KeyJ:'spoiler',KeyK:'engineMode'
 }
 const directions={
   ArrowLeft:'left',ArrowRight:'right',ArrowUp:'throttle',ArrowDown:'brake',
   KeyW:'throttle',KeyS:'brake',KeyA:'left',KeyD:'right',Space:'hand',
   KeyQ:'lookLeft',KeyE:'lookRight',KeyB:'back'
+}
+export const DEFAULT_KEYBINDS = {
+  throttle: 'KeyW',
+  brake: 'KeyS',
+  left: 'KeyA',
+  right: 'KeyD',
+  hand: 'Space',
+  recover: 'KeyR',
+  camera: 'KeyC',
+  engine: 'KeyI',
+  spoiler: 'KeyJ',
+  engineMode: 'KeyK',
+}
+export function prettyKey(code) {
+  return String(code || '').replace(/^Key|^Digit/, '').replace('Arrow', '')
 }
 const menuKeys=new Set(['KeyG','Enter','Equal','Minus','NumpadAdd','NumpadSubtract'])
 const padButtons=['Space','Escape','KeyR','KeyC',null,null,null,null,'KeyP','Escape','KeyV',null,'ArrowUp','ArrowDown','ArrowLeft','ArrowRight']
@@ -24,20 +40,39 @@ export class Input {
     this.feedback=new Feedback()
     this.readPads=true
     this.controller=false
+    this.rebinding=null
     this.values={turn:0,throttle:0,brake:0,hand:0,look:0,back:0}
     const unlock=()=>app.audio.start()
+    const resolveAction=code=>{
+      const kb=app.prefs?.keybinds
+      if(kb){
+        for(const act in kb)if(kb[act]===code)return act
+      }
+      return null
+    }
     addEventListener('keydown',e=>{
+      if(this.rebinding){
+        e.preventDefault();e.stopPropagation()
+        if(e.code==='Escape'){this.rebinding(null);this.rebinding=null;return}
+        const cb=this.rebinding;this.rebinding=null;cb(e.code)
+        return
+      }
       if(e.metaKey||e.ctrlKey||e.altKey||!app.ready||e.target?.closest?.('input,textarea,select,[contenteditable]'))return
       this.controller=false
       const code=e.code
-      if(!(directions[code]||commands[code]||menuKeys.has(code)&&app.menu.page))return
+      const custom=resolveAction(code)
+      const isDir=Boolean(directions[code]||(custom&&['left','right','throttle','brake','hand','lookLeft','lookRight','back'].includes(custom)))
+      const isCmd=Boolean(commands[code]||(custom&&['recover','camera','engine','spoiler','engineMode','pause'].includes(custom)))
+      if(!(isDir||isCmd||menuKeys.has(code)&&app.menu.page))return
       e.preventDefault()
       if(!e.repeat)unlock()
       if(app.menu.page){
         if(!e.repeat||code.startsWith('Arrow'))app.menu.key(code)
-      }else if(directions[code]){
+      }else if(isDir){
         this.keys.add(code)
-      }else if(!e.repeat)app.action(commands[code])
+      }else if(!e.repeat){
+        app.action(custom&&isCmd?custom:commands[code])
+      }
     })
     addEventListener('keyup',e=>this.keys.delete(e.code))
     addEventListener('pointerdown',e=>{
@@ -110,7 +145,12 @@ export class Input {
       break
     }
     this.feedback.attach(app.prefs.vibration&&this.controller&&!app.menu.page?this.pad:null)
-    for(const code of this.keys)apply(directions[code])
+    const kb=app.prefs?.keybinds
+    for(const code of this.keys){
+      let mapped=null
+      if(kb)for(const act in kb)if(kb[act]===code){mapped=act;break}
+      apply(mapped||directions[code])
+    }
     this.deck.read(v)
     v.turn=clamp(v.turn,-1,1)
     v.look=clamp(v.look,-1,1)
