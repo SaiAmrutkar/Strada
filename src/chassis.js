@@ -96,8 +96,8 @@ function powertrain(s,cfg,dt){
   const coupledSpeed=cfg.gears[max(0,s.gear-1)]/3.6
   const baseDemand=back?-s.driveLoad*5.31*smooth(11.9,10.43,speed):
     s.driveLoad*power*torque/coupledSpeed*(1-.83*shiftCut)*smooth(s.car.speed+2,s.car.speed-5,s.kmh)
-  // Smooth Nitro kick adds pure longitudinal force without distorting throttle or gear shift points!
-  const boostForce=s.boostActive&&!back&&!s.wrecked?4.2*(s.turboMult||1)*smooth(s.car.speed+35,s.car.speed+10,s.kmh):0
+  // Strong, unmistakable Nitro kick adds pure longitudinal force without distorting throttle or gears!
+  const boostForce=s.boostActive&&!back&&!s.wrecked?10.5*(s.turboMult||1)*smooth(s.car.speed+58,s.car.speed+28,s.kmh):0
   const demand=baseDemand+boostForce
   const drag=power/(s.car.speed/3.6)**3*speed*speed*.89+s.ride.wingDragN/s.car.weight
   const rolling=.129+.005*speed+s.ride.drag
@@ -176,10 +176,11 @@ export function stepChassis(s,input,dt){
   const engUp=s.engineMult||1
   const rawGas=s.wrecked||!engineOn?0:clamp(+input.throttle||0,0,1)
   if(s.boostCharge===undefined)s.boostCharge=1
-  const drifting=abs(s.slide||0)>.08||s.hand>.2||abs(s.rearSlip||0)>.18
+  const drifting=abs(s.vel)>9.5&&(abs(s.slide||0)>.08||s.hand>.2||abs(s.rearSlip||0)>.18)&&!s.wrecked
+  s.drifting=drifting
   const boostActive=!!(input.boost&&!s.wrecked&&engineOn&&rawGas>.05&&s.boostCharge>.02)
-  if(boostActive)s.boostCharge=max(0,s.boostCharge-dt*.22)
-  else s.boostCharge=min(1,s.boostCharge+dt*(drifting?.22:s.drafting?.14:.065))
+  if(boostActive)s.boostCharge=max(0,s.boostCharge-dt*.20)
+  else s.boostCharge=min(1,s.boostCharge+dt*(drifting?.24:s.drafting?.14:.065))
   s.boostActive=boostActive
   // Keep throttle cleanly in [0,1] so gears 1->2->3 shift naturally under Nitro!
   const gas=clamp(rawGas*engModeMult*engUp,0,1)
@@ -326,7 +327,8 @@ export function stepChassis(s,input,dt){
   // wheel. A real lateral impact still moves the body out of this state.
   if(nextU===0&&abs(v)<.07&&abs(r)<.065)nextR=nextV=0
   nextV*=exp(-(arrest*7.3+(s.wrecked ? .14:0))*dt)
-  s.vel=clamp(nextU,min(-12.1,u),max(u,car.speed/3.6))
+  const topCap=(car.speed+(s.boostActive?50:0))/3.6
+  s.vel=clamp(nextU,min(-12.1,u),max(u,topCap))
   s.sideVel=clamp(nextV,-39,39)
   s.rot=nextR
   const forward=s.vel*c-s.sideVel*sn,right=s.vel*sn+s.sideVel*c

@@ -128,8 +128,8 @@ export function stepAero(s,dt){
   const pressure=mode===1?0:mode===2?.88:autoPressure
   const stroke=ride.wingStroke,attack=ride.wingAttack
   const travel=Number.isFinite(ride.wingTravel)?clamp(ride.wingTravel,0,1):1
-  ride.wingStroke=mix(stroke,cruise,1-exp(-dt*(cruise>stroke?5.6:3.8)))
-  ride.wingAttack=mix(attack,pressure,1-exp(-dt*(pressure>attack?9.5:6.2)))
+  ride.wingStroke=mix(stroke,cruise,1-exp(-dt*(cruise>stroke?10.0:7.5)))
+  ride.wingAttack=mix(attack,pressure,1-exp(-dt*(pressure>attack?12.5:8.5)))
   if(ride.wingStroke<1e-5)ride.wingStroke=0
   if(ride.wingAttack<1e-5)ride.wingAttack=0
   ride.wingBrake=ride.wingStroke*ride.wingAttack

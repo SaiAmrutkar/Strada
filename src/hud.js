@@ -78,9 +78,10 @@ export class HUD{
       <div id="mpTags" hidden aria-hidden="true"></div>
       <button id="mpBar" data-do="multiplayer" hidden aria-label="Multiplayer menu"></button>
       <div id="hudActions" class="hudActions" aria-label="Active aero and boost">
-        <button id="hudBoost" class="hudRaceBtn boost" type="button" aria-label="Nitro Boost" title="Nitro Boost · Shift"><i id="boostFill"></i>`+icon('nitro',17)+`<span>N2O</span></button>
-        <button id="hudSpoiler" class="hudRaceBtn wing" data-do="spoiler" aria-label="Toggle rear wing mode" title="Rear Wing · J">`+icon('wing',17)+`<span id="wingLbl">AUTO</span></button>
+        <button id="hudBoost" class="hudOgBtn boost" type="button" aria-label="Nitro Boost" title="Nitro Boost · Shift"><i id="boostFill"></i>`+icon('nitro',17)+`<span>N2O</span></button>
+        <button id="hudSpoiler" class="hudOgBtn wing" data-do="spoiler" aria-label="Toggle rear wing mode" title="Rear Wing · J">`+icon('wing',17)+`<span id="wingLbl">AUTO</span></button>
       </div>
+      <div id="driftHud" class="driftHud" hidden aria-live="polite"><small>DRIFT</small><strong id="driftScore">0</strong></div>
       <button class="signal" id="signal" aria-live="polite" data-do="recover" hidden disabled></button>
       `+touchLayout()
     this.chart=new Chart()
@@ -208,6 +209,12 @@ export class HUD{
     if(boostFill)boostFill.style.transform='scaleX('+clamp(s.boostCharge??1,0,1).toFixed(3)+')'
     const boostBtn=$('hudBoost')
     if(boostBtn)boostBtn.classList.toggle('firing',!!s.boostActive)
+    const dHud=$('driftHud'),dScore=$('driftScore')
+    if(dHud&&dScore){
+      const showDrift=(s.driftPts||0)>=15
+      dHud.hidden=!showDrift
+      if(showDrift)dScore.textContent='+'+Math.floor(s.driftPts)
+    }
     const nFx=$('nitroFx')
     if(nFx)nFx.classList.toggle('on',!!s.boostActive)
     this.root.classList.toggle('nitroOn',!!s.boostActive)

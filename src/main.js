@@ -377,7 +377,8 @@ export class Strada {
       p.spoiler=((p.spoiler||0)+1)%3
       this.applyPrefs()
       this.progress.noteSpoilerFlip((m,t)=>this.hud.toast(m,t))
-      this.hud.toast('Spoiler · '+SPOILER_MODES[p.spoiler],1.4)
+      const suffix=this.state.carId===0?'':' · Fixed wing (aero active)'
+      this.hud.toast('Spoiler · '+SPOILER_MODES[p.spoiler]+suffix,1.8)
     }
     if(name==='engineMode'){
       p.engineMode=((p.engineMode??1)+1)%3
@@ -546,6 +547,21 @@ export class Strada {
       if(Math.abs((s.ride?.wingStroke||0)-prevStroke)>.002||Math.abs((s.ride?.wingAttack||0)-prevAttack)>.002)this.dirty=true
     }
     if(!this.menu.page&&!s.finished){
+      // Live Drift Combo tracking + coin payout!
+      if(s.drifting){
+        s.driftPts=(s.driftPts||0)+clamp(seconds,0,.1)*(s.kmh*.75)
+        s.driftHold=0
+      }else if((s.driftPts||0)>0){
+        s.driftHold=(s.driftHold||0)+clamp(seconds,0,.1)
+        if(s.driftHold>1.1||s.wrecked){
+          if(!s.wrecked&&s.driftPts>=40){
+            const gain=Math.min(120,Math.max(5,Math.floor(s.driftPts/4)))
+            this.progress.addCoins(gain,(m,t)=>this.hud.toast(m,t))
+            this.hud.toast('Drift banked!  +'+gain+' ◉',2.1)
+          }
+          s.driftPts=0;s.driftHold=0
+        }
+      }
       this._speedMarks||=new Set()
       for(const [kmh,bonus] of [[200,50],[250,100],[300,200]]){
         if(s.kmh>=kmh&&!this._speedMarks.has(kmh)){

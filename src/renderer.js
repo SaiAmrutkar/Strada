@@ -376,15 +376,18 @@ export class Renderer {
     const car=this.car
     if(!car)return
     const id=s.carId||0
-    // 1) Dynamic 3D license plate overlay on the rear bumper
+    // 1) Crisp 1024x224 HiDPI 3D license plate overlay on the rear bumper
     if(this.plateText!==s.plateText||this.plateCar!==id){
       const target=car.shell||car
       if(!this.plateMesh){
         const cv=document.createElement('canvas')
-        cv.width=256;cv.height=56
+        cv.width=1024;cv.height=224
         this.plateCanvas=cv
         this.plateTex=new T.CanvasTexture(cv)
         this.plateTex.colorSpace=T.SRGBColorSpace
+        this.plateTex.minFilter=T.LinearMipmapLinearFilter
+        this.plateTex.magFilter=T.LinearFilter
+        this.plateTex.anisotropy=Math.min(8,this.r.capabilities.getMaxAnisotropy?.()||1)
         const geo=new T.PlaneGeometry(.56,.122)
         const mat=new T.MeshBasicMaterial({map:this.plateTex,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4})
         this.plateMesh=new T.Mesh(geo,mat)
@@ -405,51 +408,88 @@ export class Renderer {
       this.plateMesh.rotation.set(rx,0,0)
       const cv=this.plateCanvas,ctx=cv.getContext('2d')
       const txt=String(s.plateText||'STRADA').toUpperCase().slice(0,8)
-      ctx.fillStyle='#f3f4f2';ctx.fillRect(0,0,256,56)
-      ctx.fillStyle='#1643a6';ctx.fillRect(0,0,30,56)
-      ctx.fillRect(226,0,30,56)
-      ctx.fillStyle='#ffd23f';ctx.beginPath();ctx.arc(15,17,6,0,Math.PI*2);ctx.stroke()
-      ctx.strokeStyle='#151a1e';ctx.lineWidth=3;ctx.strokeRect(1.5,1.5,253,53)
-      ctx.fillStyle='#12161a';ctx.font='700 32px Bahnschrift, Arial Narrow, Arial, sans-serif'
+      // Clean glossy metallic white background
+      const bg=ctx.createLinearGradient(0,0,0,224)
+      bg.addColorStop(0,'#f8f9fa');bg.addColorStop(1,'#e2e5e8')
+      ctx.fillStyle=bg;ctx.fillRect(0,0,1024,224)
+      // EU blue side bands
+      ctx.fillStyle='#1042a8';ctx.fillRect(0,0,118,224)
+      ctx.fillRect(906,0,118,224)
+      // Crisp 12-star ring
+      ctx.fillStyle='#ffd23f'
+      for(let i=0;i<12;i++){
+        const ang=i*Math.PI/6
+        ctx.beginPath();ctx.arc(59+Math.cos(ang)*28,72+Math.sin(ang)*28,3.8,0,Math.PI*2);ctx.fill()
+      }
+      ctx.fillStyle='#ffffff';ctx.font='700 44px Bahnschrift, Arial, sans-serif'
       ctx.textAlign='center';ctx.textBaseline='middle'
-      ctx.fillText(txt,128,30,186)
+      ctx.fillText('I',59,166)
+      ctx.font='700 32px Bahnschrift, Arial, sans-serif'
+      ctx.fillText('27',965,166)
+      // Embossed dark metallic frame + corner rivets
+      ctx.strokeStyle='#14181c';ctx.lineWidth=14;ctx.strokeRect(7,7,1010,210)
+      ctx.fillStyle='#b8c0c8'
+      for(const [rx0,ry0] of [[156,28],[868,28],[156,196],[868,196]]){
+        ctx.beginPath();ctx.arc(rx0,ry0,7,0,Math.PI*2);ctx.fill()
+      }
+      // Razor-sharp main plate lettering
+      ctx.fillStyle='#111519'
+      ctx.font='800 132px Bahnschrift, "Arial Narrow", Arial, sans-serif'
+      ctx.fillText(txt,512,118,740)
       this.plateTex.needsUpdate=true
       this.plateText=s.plateText
       this.plateCar=id
     }
-    // 2) Twin 3D exhaust boost flames + colorful trailing particles (active on Nitro & upshift backfire!)
+    // 2) Crisp multi-layer plasma afterburner Nitro flames + soft radial spark trail (zero blocky squares!)
     if(!this.boostRig){
       const rig=new T.Group()
       rig.name='Nitro Exhaust Rig'
-      const coneGeo=new T.ConeGeometry(.095,1.05,12,1,true)
-      coneGeo.translate(0,-.52,0)
-      coneGeo.rotateX(-Math.PI/2)
-      const coreMat=new T.MeshBasicMaterial({color:0x66f8ff,transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide})
-      const outerMat=new T.MeshBasicMaterial({color:0x2b7bff,transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide})
+      // Crisp soft radial glow sprite for exhaust sparks
+      const sc=document.createElement('canvas')
+      sc.width=64;sc.height=64
+      const sctx=sc.getContext('2d')
+      const gr=sctx.createRadialGradient(32,32,2,32,32,30)
+      gr.addColorStop(0,'rgba(255,255,255,1)')
+      gr.addColorStop(0.28,'rgba(255,255,255,0.85)')
+      gr.addColorStop(0.62,'rgba(255,255,255,0.22)')
+      gr.addColorStop(1,'rgba(255,255,255,0)')
+      sctx.fillStyle=gr;sctx.fillRect(0,0,64,64)
+      const sparkTex=new T.CanvasTexture(sc)
+      // Sharp tapered inner plasma spear + tight outer sheath + glowing nozzle ring
+      const spearGeo=new T.ConeGeometry(.052,.92,14,1,true)
+      spearGeo.translate(0,-.46,0);spearGeo.rotateX(-Math.PI/2)
+      const sheathGeo=new T.ConeGeometry(.088,1.18,14,1,true)
+      sheathGeo.translate(0,-.59,0);sheathGeo.rotateX(-Math.PI/2)
+      const ringGeo=new T.CircleGeometry(.068,16)
+      const whiteMat=new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide})
+      const coreMat=new T.MeshBasicMaterial({color:0x62f7ff,transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide})
+      const outerMat=new T.MeshBasicMaterial({color:0x1a78ff,transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide})
       const flames=[]
-      for(const side of [-1,1]){
+      for(let k=0;k<2;k++){
         const f=new T.Group()
-        const o=new T.Mesh(coneGeo,outerMat)
-        const c=new T.Mesh(coneGeo,coreMat)
-        c.scale.set(.58,.58,.78)
-        f.add(o,c)
+        const o=new T.Mesh(sheathGeo,outerMat)
+        const c=new T.Mesh(spearGeo,coreMat)
+        const w=new T.Mesh(spearGeo,whiteMat)
+        w.scale.set(.42,.42,.56)
+        const disc=new T.Mesh(ringGeo,whiteMat)
+        disc.position.z=.01
+        f.add(o,c,w,disc)
         rig.add(f)
         flames.push(f)
       }
-      // Colorful spark/plume trail (48 additive points behind the pipes)
-      const count=48
+      const count=36
       const pos=new Float32Array(count*3)
       const col=new Float32Array(count*3)
       const pGeo=new T.BufferGeometry()
       pGeo.setAttribute('position',new T.BufferAttribute(pos,3))
       pGeo.setAttribute('color',new T.BufferAttribute(col,3))
-      const pMat=new T.PointsMaterial({size:.22,vertexColors:true,transparent:true,opacity:.92,blending:T.AdditiveBlending,depthWrite:false,sizeAttenuation:true})
+      const pMat=new T.PointsMaterial({size:.13,map:sparkTex,alphaTest:.01,vertexColors:true,transparent:true,opacity:.95,blending:T.AdditiveBlending,depthWrite:false,sizeAttenuation:true})
       const pts=new T.Points(pGeo,pMat)
       pts.frustumCulled=false
       rig.add(pts)
       const life=new Float32Array(count)
       const velArr=new Float32Array(count*3)
-      this.boostRig={rig,flames,coreMat,outerMat,pts,pGeo,pMat,life,velArr,cursor:0}
+      this.boostRig={rig,flames,whiteMat,coreMat,outerMat,pts,pGeo,pMat,life,velArr,cursor:0}
       ;(car.shell||car).add(rig)
     }else if(this.boostRig.rig.parent!==(car.shell||car)){
       ;(car.shell||car).add(this.boostRig.rig)
@@ -474,26 +514,29 @@ export class Renderer {
     const fIdx=s.flameColor||0
     if(fIdx===5){
       const hue=((s.time||0)*1.3)%1
-      br.coreMat.color.setHSL(hue,1,.78)
-      br.outerMat.color.setHSL((hue+.22)%1,1,.55)
+      br.coreMat.color.setHSL(hue,1,.72)
+      br.outerMat.color.setHSL((hue+.22)%1,1,.52)
     }else{
       const [cHex,oHex]=palette[fIdx]||palette[0]
       br.coreMat.color.setHex(cHex)
       br.outerMat.color.setHex(oHex)
     }
-    const pulse=.82+Math.sin((s.time||0)*58)*.26
+    const pulse=.84+Math.sin((s.time||0)*72)*.22
     if(s.boostActive){
+      br.whiteMat.opacity=.95
       br.coreMat.opacity=.92
-      br.outerMat.opacity=.72
-      const len=(1.15+.35*pulse)
-      br.flames[0].scale.set(1.05,1.05,len)
-      br.flames[1].scale.set(1.05,1.05,len)
+      br.outerMat.opacity=.52
+      const len=(1.05+.32*pulse)
+      br.flames[0].scale.set(.92,.92,len)
+      br.flames[1].scale.set(.92,.92,len)
     }else if(pop){
-      br.coreMat.opacity=.85
-      br.outerMat.opacity=.55
-      br.flames[0].scale.set(.8,.8,.55)
-      br.flames[1].scale.set(.8,.8,.55)
+      br.whiteMat.opacity=.8
+      br.coreMat.opacity=.78
+      br.outerMat.opacity=.4
+      br.flames[0].scale.set(.7,.7,.48)
+      br.flames[1].scale.set(.7,.7,.48)
     }else{
+      br.whiteMat.opacity=0
       br.coreMat.opacity=0
       br.outerMat.opacity=0
     }

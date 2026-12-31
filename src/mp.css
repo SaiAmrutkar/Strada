@@ -678,7 +678,7 @@
   .hubTopBar { gap: 6px; padding-inline: max(12px, env(safe-area-inset-left, 12px)); }
 }
 
-/* Sleek skewed Italian racing-cockpit N2O & Wing controls — positioned RIGHT side, zero overlap */
+/* OG Strada matched N2O & Wing buttons (exact same bevel, glass & amber palette as touch/quick controls) */
 .hudActions {
   position: fixed;
   right: var(--edge, 24px);
@@ -690,7 +690,7 @@
   z-index: 6;
   pointer-events: none;
 }
-.hudRaceBtn {
+.hudOgBtn {
   pointer-events: auto;
   position: relative;
   overflow: hidden;
@@ -699,62 +699,67 @@
   justify-content: center;
   gap: 6px;
   min-width: 78px;
-  height: 36px;
-  padding: 0 12px;
-  border-radius: 3px;
-  transform: skewX(-14deg);
-  color: #f3f6f8;
-  background: linear-gradient(135deg, #101922e6 0%, #090e14ef 100%);
-  border: 1px solid #d7e8f740;
-  border-right: 2px solid #ffffff55;
-  box-shadow: 0 4px 14px #0007;
+  height: 40px;
+  padding: 0 13px;
+  border-radius: .8rem;
+  color: #fffcf2;
+  background: linear-gradient(168deg, #293137ba, #0a0f14cf);
+  box-shadow: inset 0 0 0 1px #eff4f45c, 0 3px 14px #06141b46;
   backdrop-filter: blur(6px);
-  font: 700 11px/1 Bahnschrift, "Arial Narrow", "Segoe UI", sans-serif;
-  letter-spacing: .12em;
+  font: 560 11px/1 Bahnschrift, "Arial Narrow", "Segoe UI", sans-serif;
+  letter-spacing: .1em;
   text-transform: uppercase;
   touch-action: manipulation;
-  transition: border-color .14s ease, box-shadow .14s ease, background .14s ease, scale .1s ease;
+  transition: background .12s, box-shadow .12s, scale .1s, color .12s;
 }
-.hudRaceBtn > svg,
-.hudRaceBtn > span {
-  position: relative;
-  z-index: 1;
-  transform: skewX(14deg);
+.hudOgBtn > svg,
+.hudOgBtn > span { position: relative; z-index: 1; }
+.hudOgBtn svg { width: 15px; height: 15px; flex-shrink: 0; }
+.hudOgBtn:hover { box-shadow: inset 0 0 0 1.4px #ffcf69cc, 0 3px 16px #06141b66; }
+.hudOgBtn:active {
+  color: #fff;
+  background: #151d22e8;
+  box-shadow: inset 0 0 0 1.6px #ffcf69, 0 2px 8px #11181436;
+  scale: .965;
 }
-.hudRaceBtn svg { width: 15px; height: 15px; flex-shrink: 0; }
-.hudRaceBtn:hover { border-color: #ffcf66cc; color: #ffdf8c; }
-.hudRaceBtn:active { scale: .96; background: linear-gradient(135deg, #c93b24d9, #1b110ee8); }
-.hudRaceBtn.wing.high {
-  border-color: #ffb512;
-  border-right-color: #ffe28a;
+.hudOgBtn.wing.high {
   color: #ffcf66;
-  box-shadow: 0 0 14px #ffb51244;
+  box-shadow: inset 0 0 0 1.6px #ffcf69, 0 3px 14px #06141b5a;
 }
-.hudRaceBtn.boost {
-  min-width: 88px;
-  border-right: 2px solid #38e8ffbb;
-}
-.hudRaceBtn.boost i {
+.hudOgBtn.boost i {
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, #1a78ff66 0%, #38e8ffaa 100%);
+  background: linear-gradient(90deg, #ffb51226 0%, #ffb51277 100%);
   transform-origin: left center;
   transform: scaleX(1);
   transition: transform .08s linear;
   pointer-events: none;
 }
-.hudRaceBtn.boost.firing {
-  border-color: #62f7ff;
-  border-right-color: #ffffff;
-  color: #ffffff;
-  box-shadow: 0 0 22px #38e8ffaa, inset 0 0 12px #62f7ff66;
+.hudOgBtn.boost.firing {
+  color: #131512;
+  background: #ffcf66;
+  box-shadow: inset 0 0 0 1.6px #fff3c4, 0 0 18px #ffb51277;
 }
-#hud.nitroOn .instruments {
-  filter: drop-shadow(0 0 18px #38e8ff66);
+.hudOgBtn.boost.firing i { opacity: 0; }
+#hud.nitroOn .instruments { filter: drop-shadow(0 0 16px #ffcf6655); }
+.driftHud {
+  position: fixed;
+  right: var(--edge, 24px);
+  top: calc(var(--bottom, 22px) + 52px);
+  display: grid;
+  justify-items: end;
+  padding: 6px 12px;
+  border-radius: .6rem;
+  background: linear-gradient(168deg, #293137b8, #0a0f14cf);
+  box-shadow: inset 0 0 0 1px #ffcf6977, 0 3px 14px #06141b55;
+  pointer-events: none;
+  z-index: 6;
 }
+.driftHud small { font-size: 9px; letter-spacing: .2em; color: #ffcf66; }
+.driftHud strong { font-size: 20px; line-height: 1.1; font-variant-numeric: tabular-nums; color: #fffcf2; }
 .friendRow { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 
-/* Mobile landscape & portrait: keep N2O & WING on the RIGHT side cleanly above pedals/dial */
+/* Mobile landscape & portrait: RIGHT side cleanly clear of steering, pedals, dial & #mpBar */
 @media (pointer: coarse) {
   .hudActions {
     right: var(--safeR, 14px);
@@ -762,19 +767,17 @@
     bottom: calc(var(--safeB, 14px) + var(--u, 52px) * 1.74 + var(--dial, 108px) + 18px);
     gap: 6px;
   }
-  .hudRaceBtn { min-width: 68px; height: 34px; padding: 0 9px; font-size: 10px; }
-  .hudRaceBtn.boost { min-width: 74px; }
+  .hudOgBtn { min-width: 66px; height: 38px; padding: 0 10px; font-size: 10px; }
 }
 @media (pointer: coarse) and (orientation: landscape) and (max-height: 460px) {
   .hudActions {
     right: var(--safeR, 14px);
     left: auto;
-    top: calc(var(--bottom, 12px) + 46px);
+    top: calc(var(--bottom, 12px) + 48px);
     bottom: auto;
-    transform: none;
     gap: 6px;
   }
-  .hudRaceBtn { min-width: 64px; height: 30px; padding: 0 8px; font-size: 9.5px; }
+  .hudOgBtn { min-width: 64px; height: 34px; padding: 0 9px; font-size: 9.5px; }
 }
 @media (max-width: 640px) and (orientation: portrait) {
   .hudActions {
@@ -785,7 +788,7 @@
     bottom: auto;
     gap: 6px;
   }
-  .hudRaceBtn { min-width: 66px; height: 32px; padding: 0 8px; font-size: 9.5px; }
+  .hudOgBtn { min-width: 64px; height: 36px; padding: 0 9px; font-size: 9.5px; }
   #mpBar {
     top: calc(var(--bottom, 16px) + 56px);
     bottom: auto;
