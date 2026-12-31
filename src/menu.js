@@ -13,7 +13,7 @@ import {designOptions,designFor,raceNumbers} from './livery.js'
 import {weatherNames} from './climate.js'
 import {tracks} from './audio.js'
 import {prettyKey, DEFAULT_KEYBINDS} from './input.js'
-import {ACHIEVEMENTS, INTERIOR_TRIMS, SPOILER_MODES, ENGINE_MODES, UPGRADE_COSTS} from './progress.js'
+import {ACHIEVEMENTS, DAILY_CHALLENGES, INTERIOR_TRIMS, SPOILER_MODES, ENGINE_MODES, UPGRADE_COSTS, UPGRADE_SECTIONS} from './progress.js'
 const $=id=>document.getElementById(id)
 const row=(id,label,pic,right='')=>'<button class="row" data-action="'+id+'">'+(pic?.startsWith('#')?'<span class="ordinal">'+pic.slice(1)+'</span>':pic?icon(pic):'')+'<span>'+label+'</span>'+(right?'<span class="end">'+right+'</span>':'')+'</button>'
 const adjust=(id,label,right,pic)=>row(id,label,pic,icon('left',14)+right+icon('arrow',14))
@@ -189,7 +189,7 @@ export class Menu {
   build(){
     const {state:s,prefs:p}=this.app
     const event=s.racing||s.competing
-    const labelsMap={profile:'Profile & Badges',credits:'Credits',mpHub:'Home',mpQuick:'Quick Match',mpPrivate:'Private Room',mpLobby:'Multiplayer Lobby',lobby:'Private drive',duoFinish:'Punta Stella',exitPair:'End drive?',pause:'Pause',race:'Road race',standings:'Standings',endRace:'Leave race',settings:'Settings',garage:'Garage',workshop:'Design',controls:'Controls',route:'The route',lookouts:'Scenic starts',viewpoint:'Travel',trial:'Time trial',finish:'Finish',splits:'Sector times',restart:'Restart',endTrial:'Leave trial',travel:'Travel',bookmark:'Continue'}
+    const labelsMap={friends:'Friends & Account',leaderboard:'Leaderboards',profile:'Profile & Badges',credits:'Credits',mpHub:'Home',mpQuick:'Quick Match',mpPrivate:'Private Room',mpLobby:'Multiplayer Lobby',lobby:'Private drive',duoFinish:'Punta Stella',exitPair:'End drive?',pause:'Pause',race:'Road race',standings:'Standings',endRace:'Leave race',settings:'Settings',garage:'Garage',workshop:'Design',controls:'Controls',route:'The route',lookouts:'Scenic starts',viewpoint:'Travel',trial:'Time trial',finish:'Finish',splits:'Sector times',restart:'Restart',endTrial:'Leave trial',travel:'Travel',bookmark:'Continue'}
     const km=km=>(km*(p.imperial?.621371:1)).toFixed(1)+(p.imperial?' mi':' km')
     const car=lineup[s.carId]
     const mark=this.app.journey.option(s)
@@ -202,13 +202,15 @@ export class Menu {
       const challenge=s.competing?row('standings','Standings','chequers',s.race.place+' / '+s.race.total)+row('endRace','Leave race','road'):
         (s.racing?'':row('race','Road race','chequers'))+row('trial',s.racing?'Leave time trial':'Time trial','timer')
       const mpLobbyBtn=!event&&!s.pair&&this.app.mp.room?row('mp-open-lobby','Return to lobby','duo',this.app.mp.room.code):''
-      body='<nav>'+row('resume','Solo Drive','resume')+(event&&s.started?'':row('garage','Change car','car'))+
+      body='<nav>'+row('resume','Solo Drive','resume')+(event&&s.started?'':row('garage','Garage','car'))+
         mpLobbyBtn+
         (!event&&this.app.mp.online&&!this.app.mp.room?row('mp-open-quick','Quick Match','duo')+row('mp-open-private','Private Room','duoKey'):'')+
         bookmark+row('route','Route map','pin')+challenge+times+
-        row('photo','Photo mode','photo')+row('profile','Profile & Badges','check')+row('settings','Settings','tune')+row('controls','Controls','controls')+row('credits','Credits','flag')+row('mpHub','Home screen','left')+row('restart','Restart','restart')+'</nav>'
+        row('repairDrive','Repair car','restart','R')+
+        row('photo','Photo mode','photo')+row('leaderboard','Leaderboard','chequers')+row('friends','Friends','duo')+row('profile','Profile & Badges','check')+row('settings','Settings','tune')+row('controls','Controls','controls')+row('credits','Credits','flag')+row('mpHub','Home screen','left')+row('restart','Restart','restart')+'</nav>'
       if(s.mp){
         body='<nav>'+row('resume','Resume','resume')+
+          row('repairDrive','Repair car','restart','R')+
           row('mp-open-lobby','Room & players','duo')+
           row('mp-regroup','Regroup to nearest','pin')+
           row('photo','Photo mode','photo')+row('settings','Settings','tune')+row('controls','Controls','controls')+
@@ -217,6 +219,7 @@ export class Menu {
       if(s.pair){
         const t=s.pair.peer
         body='<nav>'+row('resume','Resume','resume')+
+          row('repairDrive','Repair car','restart','R')+
           (t.active?row('duo-regroup','Regroup','duo'): '')+
           row('photo','Photo mode','photo')+row('settings','Settings','tune')+row('controls','Controls','controls')+
           row('exitPair','End private drive','close')+'</nav>'
@@ -247,11 +250,62 @@ export class Menu {
         '</div>'
       footer=backHint
     }
+    if(this.page==='friends'){
+      const prog=this.app.progress.data
+      const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+      const listHtml=prog.friends.length
+        ? prog.friends.map(f=>'<div class="friendRow"><span><b>'+esc(f.name)+'</b> <small>'+esc(f.code)+'</small></span><button class="mpKick" data-action="rm-friend-'+esc(f.code)+'">Remove</button></div>').join('')
+        : '<div><span>No friends added yet</span><b>—</b></div>'
+      const gBtn=prog.googleUser
+        ? '<div class="mpKeyBadge">'+icon('check',16)+'<span>Signed in: '+esc(prog.googleUser.email)+'</span></div>'
+        : row('google-signin','Sign in with Google (Cloud Setup)','duoKey')
+      body='<div class="stack lobbyBody">'+
+        gBtn+
+        '<p class="driveNote">Your Friend Code: <b>'+esc(prog.friendCode)+'</b> (share this so friends can filter Leaderboards together!)</p>'+
+        row('copy-fcode','Copy my Friend Code','duoCopy')+
+        '<label for="friendCodeIn" class="driveTag">Add friend by code</label>'+
+        '<input id="friendCodeIn" class="mpInput" maxlength="8" placeholder="STR-AB12">'+
+        '<input id="friendNameIn" class="mpInput" maxlength="20" placeholder="Friend nickname">'+
+        row('add-friend','Add Friend','check')+
+        '<div class="kicker">My Friends ('+prog.friends.length+')</div><div class="dataRows">'+listHtml+'</div>'+
+        row('leaderboard','Friends Leaderboard','chequers')+
+        row('back','Back','left')+'</div>'
+      footer=backHint
+    }
+    if(this.page==='leaderboard'){
+      const tab=this.boardTab||'global'
+      const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+      const tabs='<div class="mpTabs" role="tablist">'+
+        '<button data-action="lb-global" role="tab" aria-selected="'+(tab==='global')+'">Global</button>'+
+        '<button data-action="lb-friends" role="tab" aria-selected="'+(tab==='friends')+'">Friends</button>'+
+        '<button data-action="lb-solo" role="tab" aria-selected="'+(tab==='solo')+'">Solo Best</button></div>'
+      let rows=''
+      if(tab==='solo'){
+        const list=this.app.progress.data.bestTimes
+        rows=list.length?list.map((t,i)=>'<div><span>#'+(i+1)+' '+esc(t.car)+'</span><b>'+timeStr(t.sec)+'</b></div>').join(''):'<div><span>Finish a Time Trial to post your best!</span><b>—</b></div>'
+      }else if(tab==='friends'){
+        const list=this.app.mp?.friendTimes||[]
+        rows=list.length?list.map((t,i)=>'<div><span>#'+(i+1)+' '+esc(t.name)+' ['+esc(t.plate||'STRADA')+'] · '+esc(lineup[t.carId]?.name||'Car')+'</span><b>'+timeStr(t.sec)+'</b></div>').join(''):'<div><span>Add friends &amp; finish a Time Trial to compare!</span><b>—</b></div>'
+      }else{
+        const list=this.app.mp?.globalTimes||[]
+        rows=list.length?list.map((t,i)=>'<div><span>#'+(i+1)+' '+esc(t.name)+' ['+esc(t.plate||'STRADA')+'] · '+esc(lineup[t.carId]?.name||'Car')+'</span><b>'+timeStr(t.sec)+'</b></div>').join(''):'<div><span>'+(this.app.mp?.online?'No global times posted yet':'Connect online for global times')+'</span><b>—</b></div>'
+      }
+      body='<div class="stack lobbyBody">'+tabs+'<div class="dataRows">'+rows+'</div>'+
+        '<p class="driveNote">Complete a Time Trial (0→24 km) to climb the board automatically.</p>'+
+        row('back','Back','left')+'</div>'
+      footer=backHint
+    }
     if(this.page==='profile'){
       const prog=this.app.progress.data
+      const xp=this.app.progress.xpProgress
       const badges=ACHIEVEMENTS.map(b=>{
         const got=prog.badges.includes(b.id)
         return '<div><span>'+(got?'✓ ':'○ ')+b.title+' <small>('+b.desc+')</small></span><b>'+(got?'UNLOCKED':'+'+b.reward+' ◉')+'</b></div>'
+      }).join('')
+      const dailyHtml=DAILY_CHALLENGES.map(c=>{
+        const done=prog.daily.claimed.includes(c.id)
+        const cur=c.id==='d_km'?prog.daily.km.toFixed(1):c.id==='d_spd'?prog.daily.maxSpd:prog.daily.actions
+        return '<div><span>'+(done?'✓ ':'○ ')+c.title+' <small>('+cur+'/'+c.target+' '+c.unit+')</small></span><b>'+(done?'CLAIMED':'+'+c.reward+' ◉')+'</b></div>'
       }).join('')
       const timesHtml=prog.bestTimes.length
         ? prog.bestTimes.slice(0,5).map((t,i)=>'<div><span>#'+(i+1)+' '+t.car+'</span><b>'+timeStr(t.sec)+'</b></div>').join('')
@@ -262,12 +316,13 @@ export class Menu {
         ? globalList.slice(0,8).map((t,i)=>'<div><span>#'+(i+1)+' '+esc(t.name)+' ['+esc(t.plate||'STRADA')+'] · '+esc(lineup[t.carId]?.name||'Car')+'</span><b>'+timeStr(t.sec)+'</b></div>').join('')
         : '<div><span>'+(this.app.mp?.online?'No global times posted yet':'Connect online to view global times')+'</span><b>—</b></div>'
       body='<div class="stack lobbyBody">'+
-        stats([['Strada Coins',prog.coins+' ◉'],['Distance driven',prog.totalKm.toFixed(1)+' km'],['Top speed',prog.topSpeed+' km/h'],['Number plate',prog.plate],['Interior trim',INTERIOR_TRIMS[prog.interior]]])+
+        stats([['Driver Level','Lv '+xp.lv+' ('+xp.cur+'/'+xp.need+' XP)'],['Strada Coins',prog.coins+' ◉'],['Distance driven',prog.totalKm.toFixed(1)+' km'],['Top speed',prog.topSpeed+' km/h'],['Friend Code',prog.friendCode],['Number plate',prog.plate],['Interior trim',INTERIOR_TRIMS[prog.interior]]])+
         '<label for="plateInput" class="driveTag">Custom Number Plate</label>'+
         '<input id="plateInput" class="mpInput" maxlength="8" placeholder="STRADA" value="'+prog.plate+'">'+
         row('save-plate','Save Plate','check')+
         adjust('interior-trim','Interior Trim',INTERIOR_TRIMS[prog.interior])+
-        '<div class="kicker">Achievements ('+prog.badges.length+'/'+ACHIEVEMENTS.length+')</div><div class="dataRows">'+badges+'</div>'+
+        '<div class="kicker">Daily Challenges</div><div class="dataRows">'+dailyHtml+'</div>'+
+        '<div class="kicker">Funny Achievements ('+prog.badges.length+'/'+ACHIEVEMENTS.length+')</div><div class="dataRows">'+badges+'</div>'+
         '<div class="kicker">Best Time Trial Runs</div><div class="dataRows">'+timesHtml+'</div>'+
         '<div class="kicker">Global Time Trial Leaderboard</div><div class="dataRows">'+globalHtml+'</div>'+
         row('back','Back','left')+'</div>'
@@ -309,15 +364,18 @@ export class Menu {
       const paint=p.paints[s.carId]
       const prog=this.app.progress
       const up=prog.carUpgrades(s.carId)
-      const engCost=up.engine<3?UPGRADE_COSTS[up.engine+1]+' ◉':'MAX'
-      const aeroCost=up.aero<3?UPGRADE_COSTS[up.aero+1]+' ◉':'MAX'
+      const pips=lv=>'●'.repeat(lv)+'○'.repeat(5-lv)
+      const upgradeRows=UPGRADE_SECTIONS.map(sec=>{
+        const lv=up[sec.key]||0
+        const cost=lv<5?UPGRADE_COSTS[lv+1]+' ◉':'MAX'
+        return row('buy-'+sec.key,sec.label+' · '+pips(lv),sec.icon,cost)
+      }).join('')
       body='<div class="stack"><div class="kicker">Coins: '+prog.data.coins+' ◉ &nbsp; / &nbsp; Plate: '+prog.data.plate+'</div><div class="subhead">'+car.name+'</div><div class="detail">'+car.type+'</div>'+
-       stats([['Power',Math.round(car.power*prog.engineMult(s.carId))+' hp (Lv '+up.engine+')'],['Downforce','Lv '+up.aero+' · '+SPOILER_MODES[p.spoiler||0]],['Curb weight',car.weight.toLocaleString('en-US')+' kg'],['Top speed',Math.round(car.speed*prog.engineMult(s.carId)*(p.imperial?.621371:1))+(p.imperial?' mph':' km/h')]])+
-       row('buy-engine','Upgrade Engine (Lv '+up.engine+'/3)','tune',engCost)+
-       row('buy-aero','Upgrade Grip & Spoiler (Lv '+up.aero+'/3)','sun',aeroCost)+
+       stats([['Power',Math.round(car.power*prog.engineMult(s.carId))+' hp'],['Grip',Math.round(prog.tyreMult(s.carId)*100)+'%'],['Brakes',Math.round(prog.brakeMult(s.carId)*100)+'%'],['Spoiler',SPOILER_MODES[p.spoiler||0]],['Top speed',Math.round(car.speed*prog.engineMult(s.carId)*(p.imperial?.621371:1))+(p.imperial?' mph':' km/h')]])+
+       '<div class="kicker">Performance Tuning (Each Section Lv 0–5)</div>'+upgradeRows+
        '<div class="kicker">'+colours[paint][0]+'</div><div class="swatches">'+colours.map(([label,hex],i)=>'<button data-action="paint-'+i+'" aria-label="'+label+'" title="'+label+'" class="swatch '+(i===paint?'on':'')+'" style="--color:'+hex+'"></button>').join('')+'</div>'+
        lineup.map((v,i)=>row('car-'+i,v.name,'#0'+(i+1),s.carId===i?icon('check'):'')).join('')+
-       row('workshop','Customise','tune',icon('arrow',15))+'</div>'
+       row('workshop','Paint, Livery & Wheels','tune',icon('arrow',15))+'</div>'
       footer=hints(['decrease','Paint','←'],['increase','Paint','→'],['front','Rotate','C'],['back','Done','Esc'])
     }
     if(this.page==='workshop'){
@@ -484,12 +542,46 @@ export class Menu {
       this.build()
       return
     }
-    if(name==='buy-engine'||name==='buy-aero'){
-      const kind=name==='buy-engine'?'engine':'aero'
+    if(name.startsWith('buy-')){
+      const kind=name.slice(4)
       const res=app.progress.buyUpgrade(s.carId,kind,(m,t)=>app.hud.toast(m,t))
       if(!res.ok)app.hud.toast(res.error,2)
       else{app.applyPrefs();app.hud.toast('Upgraded '+kind+' to Lv '+res.level+'!',2)}
       this.build()
+      return
+    }
+    if(name==='copy-fcode'){
+      try{await navigator.clipboard.writeText(app.progress.data.friendCode);app.hud.toast('Copied '+app.progress.data.friendCode,2)}catch{app.hud.toast(app.progress.data.friendCode,3)}
+      return
+    }
+    if(name==='add-friend'){
+      const c=document.getElementById('friendCodeIn')?.value||''
+      const n=document.getElementById('friendNameIn')?.value||''
+      const res=app.progress.addFriend(c,n)
+      if(!res.ok)app.hud.toast(res.error,2.5)
+      else{app.hud.toast('Added '+res.friend.name+'!',2);app.audio.cue('confirm')}
+      this.build()
+      return
+    }
+    if(name.startsWith('rm-friend-')){
+      app.progress.removeFriend(name.slice(10))
+      app.audio.cue('tap')
+      this.build()
+      return
+    }
+    if(name==='google-signin'){
+      app.hud.toast('Add Firebase Auth keys to enable live Google Sign-In',4)
+      return
+    }
+    if(name==='lb-global'||name==='lb-friends'||name==='lb-solo'){
+      this.boardTab=name.slice(3)
+      this.build()
+      if(app.mp?.online&&this.boardTab==='global'){
+        app.mp.client.fetchLeaderboard().then(list=>{app.mp.globalTimes=list;if(this.page==='leaderboard')this.build()})
+      }else if(app.mp?.online&&this.boardTab==='friends'){
+        const codes=[app.progress.data.friendCode,...app.progress.data.friends.map(f=>f.code)]
+        app.mp.client.fetchLeaderboard(codes).then(list=>{app.mp.friendTimes=list;if(this.page==='leaderboard')this.build()})
+      }
       return
     }
     if(name==='reset-keys'){
@@ -651,6 +743,17 @@ export class Menu {
         app.mp.client.fetchLeaderboard().then(list=>{
           app.mp.globalTimes=list
           if(this.page==='profile')this.build()
+        })
+      }
+      if(name==='leaderboard'&&app.mp?.online){
+        app.mp.client.fetchLeaderboard().then(list=>{
+          app.mp.globalTimes=list
+          if(this.page==='leaderboard')this.build()
+        })
+        const codes=[app.progress.data.friendCode,...app.progress.data.friends.map(f=>f.code)]
+        app.mp.client.fetchLeaderboard(codes).then(list=>{
+          app.mp.friendTimes=list
+          if(this.page==='leaderboard')this.build()
         })
       }
     }

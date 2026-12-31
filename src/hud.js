@@ -72,6 +72,11 @@ export class HUD{
       <strong id="duoCount" hidden aria-live="polite"></strong>
       <div id="mpTags" hidden aria-hidden="true"></div>
       <button id="mpBar" data-do="multiplayer" hidden aria-label="Multiplayer menu"></button>
+      <div id="hudActions" class="hudActions" aria-label="Car controls">
+        <button id="hudRepair" class="hudPill" data-do="recover" title="Repair car · R">REPAIR</button>
+        <button id="hudSpoiler" class="hudPill" data-do="spoiler" title="Toggle spoiler · J">WING: AUTO</button>
+        <button id="hudBoost" class="hudPill boost" type="button" title="Hold Shift for Nitro Boost"><i id="boostFill"></i><span>NITRO</span></button>
+      </div>
       <button class="signal" id="signal" aria-live="polite" data-do="recover" hidden disabled></button>
       `+touchLayout()
     this.chart=new Chart()
@@ -90,6 +95,8 @@ export class HUD{
     $('units').textContent=p.imperial?'mph':'km/h'
     $('fps').hidden=!p.fps
     $('paddles').hidden=!p.gearbox
+    const wing=$('hudSpoiler')
+    if(wing)wing.textContent='WING: '+['AUTO','LOW','HIGH'][p.spoiler||0]
     setTouch(this.root,p)
     this.imperial=p.imperial
     this.compact=p.layout===1
@@ -185,11 +192,18 @@ export class HUD{
     const fade=Math.max(s.ride?.frontFade??0,s.ride?.rearFade??0)
     this.hot=fade>(this.hot?.054:.124)
     const tyre=tyreMessage(s)
-    const mechanical=!!(tyre||s.engineDamage>.27||s.tyreDamage?.some(w=>w>.38))
+    const anyDamage=!!(s.wrecked||s.damage>.02||s.bodyWear>.02||s.alignment||s.engineDamage>.04||s.tyreDamage?.some(w=>w>.06))
+    const mechanical=!!(tyre||s.engineDamage>.27||s.tyreDamage?.some(w=>w>.38)||anyDamage)
     const touch=this.isTouch.matches
-    const repair=!!(s.wrecked||tyre||mechanical&&!this.hot)
+    const repair=!!(s.wrecked||tyre||mechanical)
+    const repBtn=$('hudRepair')
+    if(repBtn)repBtn.classList.toggle('alert',anyDamage)
+    const boostFill=$('boostFill')
+    if(boostFill)boostFill.style.transform='scaleX('+clamp(s.boostCharge??1,0,1).toFixed(3)+')'
+    const boostBtn=$('hudBoost')
+    if(boostBtn)boostBtn.classList.toggle('firing',!!s.boostActive)
     const note=s.wrecked?'Recovering in '+Math.max(1,Math.ceil(timeToRepair(s)))+' s':
-      tyre||(this.hot?'Brake temperature high':mechanical?(s.engineDamage>.27?'Engine damage':'Wheel damage'):'')
+      tyre||(this.hot?'Brake temperature high':s.engineDamage>.27?'Engine damage':s.tyreDamage?.some(w=>w>.38)?'Wheel damage':anyDamage?'Bodywork damaged':'')
     let mask=s.ride?.burstMask||0
     if(note)for(let i=0;i<4;i++)if(s.tyreDamage?.[i]>.38||s.ride?.wheels[i]?.pressure<.81)mask|=1<<i
     const burst=s.ride?.burstMask||0

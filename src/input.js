@@ -10,6 +10,7 @@ const commands={
 const directions={
   ArrowLeft:'left',ArrowRight:'right',ArrowUp:'throttle',ArrowDown:'brake',
   KeyW:'throttle',KeyS:'brake',KeyA:'left',KeyD:'right',Space:'hand',
+  ShiftLeft:'boost',ShiftRight:'boost',
   KeyQ:'lookLeft',KeyE:'lookRight',KeyB:'back'
 }
 export const DEFAULT_KEYBINDS = {
@@ -154,6 +155,8 @@ export class Input {
     this.deck.read(v)
     v.turn=clamp(v.turn,-1,1)
     v.look=clamp(v.look,-1,1)
-    return v
+    const boostHeld=this.keys.has('ShiftLeft')||this.keys.has('ShiftRight')||this.boostHold
+  v.boost=boostHeld?1:0
+  return v
   }
 }

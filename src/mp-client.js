@@ -106,11 +106,12 @@ export class MpClient {
     }
   }
 
-  async fetchLeaderboard() {
+  async fetchLeaderboard(codes = null) {
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), 5000)
     try {
-      const res = await fetch(`${this.apiBase}/api/mp/leaderboard`, { cache: 'no-store', signal: controller.signal })
+      const qs = Array.isArray(codes) && codes.length ? `?codes=${encodeURIComponent(codes.join(','))}` : ''
+      const res = await fetch(`${this.apiBase}/api/mp/leaderboard${qs}`, { cache: 'no-store', signal: controller.signal })
       if (!res.ok) return []
       const data = await res.json().catch(() => ({}))
       return Array.isArray(data.entries) ? data.entries : []
@@ -121,13 +122,13 @@ export class MpClient {
     }
   }
 
-  async submitLeaderboard({ name, plate, carId, sec }) {
+  async submitLeaderboard({ name, plate, code, carId, sec }) {
     try {
       const res = await fetch(`${this.apiBase}/api/mp/leaderboard`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         cache: 'no-store',
-        body: JSON.stringify({ name, plate, carId, sec }),
+        body: JSON.stringify({ name, plate, code, carId, sec }),
       })
       const data = await res.json().catch(() => ({}))
       return Array.isArray(data.entries) ? data.entries : null

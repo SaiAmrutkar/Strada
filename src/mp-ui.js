@@ -725,18 +725,37 @@ export class MultiplayerController {
           `</div></div>`
       }
       const statusText = this.serverStatus?.online
-        ? `${this.serverStatus.activePlayers} online · up to ${this.serverStatus.maxPlayers} drivers`
-        : 'Passo Sera · Up to 32 drivers'
-      return `<div class="stack homeTitleBody">${noticeHtml}` +
-        `<p class="homeSubtitle">${esc(statusText)}</p>` +
+        ? `${this.serverStatus.activePlayers} online · ${this.serverStatus.maxPlayers} max`
+        : 'Passo Sera · 32 Drivers'
+      const prog = this.app.progress
+      const xp = prog?.xpProgress || { lv: 1, pct: 0 }
+      const coins = prog?.data?.coins ?? 0
+      const gUser = prog?.data?.googleUser
+      const badgeTxt = gUser ? esc(gUser.name) : esc(this.name || 'Driver')
+      const topBar = `<header class="hubTopBar" aria-label="Player status">` +
+        `<button class="hubProfileChip" data-action="profile" title="Profile & Badges">` +
+        `<span class="hubAvatar">${badgeTxt.slice(0, 1).toUpperCase()}</span>` +
+        `<span class="hubMeta"><strong>${badgeTxt}</strong><small>LV ${xp.lv} <i class="hubXp"><b style="width:${xp.pct}%"></b></i></small></span>` +
+        `</button>` +
+        `<div class="hubTopRight">` +
+        `<span class="hubCoinPill">${coins} ◉</span>` +
+        `<span class="hubOnlinePill"><i class="mpDot${this.serverStatus?.online ? ' ready' : ''}"></i>${esc(statusText)}</span>` +
+        `<button class="hubIconBtn" data-action="friends" title="Friends & Google Sign-In">${icon('duo', 18)}</button>` +
+        `<button class="hubIconBtn" data-action="leaderboard" title="Leaderboards">${icon('chequers', 18)}</button>` +
+        `<button class="hubIconBtn" data-action="settings" title="Settings & Graphics">${icon('tune', 18)}</button>` +
+        `</div></header>`
+      return `${topBar}<div class="stack homeTitleBody">${noticeHtml}` +
+        `<p class="homeSubtitle">STRADA · PASSO SERA</p>` +
         `<nav class="homeNav" aria-label="Main menu">` +
-        `<button data-action="resume" class="row duplex entry">${icon('resume')}<span>Solo Drive</span></button>` +
-        row('open-quick', 'Quick Match', 'duo') +
+        row('open-quick', 'Quick Match', 'duo', true) +
         row('open-private', 'Private Room', 'duoKey') +
-        `<button data-action="garage" class="row duplex">${icon('car')}<span>Garage &amp; Upgrades</span></button>` +
-        `<button data-action="profile" class="row duplex">${icon('check')}<span>Profile &amp; Badges</span></button>` +
-        `<button data-action="settings" class="row duplex">${icon('tune')}<span>Settings &amp; Graphics</span></button>` +
-        `<button data-action="credits" class="row duplex">${icon('flag')}<span>Credits</span></button>` +
+        `<button data-action="resume" class="row duplex">${icon('resume')}<span>Solo Drive</span></button>` +
+        `<button data-action="race" class="row duplex">${icon('chequers')}<span>Race Bots</span></button>` +
+        `<button data-action="garage" class="row duplex">${icon('car')}<span>Garage</span></button>` +
+        `<button data-action="friends" class="row duplex">${icon('duo')}<span>Friends</span></button>` +
+        `<button data-action="leaderboard" class="row duplex">${icon('flag')}<span>Leaderboard</span></button>` +
+        `<button data-action="profile" class="row duplex">${icon('check')}<span>Badges</span></button>` +
+        `<button data-action="credits" class="row duplex">${icon('pin')}<span>Credits</span></button>` +
         `</nav></div>`
     }
 

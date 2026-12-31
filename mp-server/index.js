@@ -182,6 +182,12 @@ export function createMultiplayerServer(overrides = {}) {
     }
 
     if (url.pathname === '/api/mp/leaderboard' && req.method === 'GET') {
+      const codesParam = String(url.searchParams.get('codes') || '').trim()
+      if (codesParam) {
+        const allow = new Set(codesParam.toUpperCase().split(',').map(c => c.trim()).filter(Boolean))
+        const filtered = leaderboard.filter(e => e.code && allow.has(e.code))
+        return sendJson(res, 200, { entries: filtered.slice(0, 20) }, corsOrigin)
+      }
       return sendJson(res, 200, { entries: leaderboard.slice(0, 20) }, corsOrigin)
     }
 
@@ -202,9 +208,11 @@ export function createMultiplayerServer(overrides = {}) {
       }
       const name = String(body?.name || 'Driver').replace(/[\x00-\x1f\x7f<>`]/g, '').trim().slice(0, 20) || 'Driver'
       const plate = String(body?.plate || 'STRADA').replace(/[^A-Z0-9 -]/gi, '').toUpperCase().trim().slice(0, 8) || 'STRADA'
-      leaderboard.push({ name, plate, carId, sec: Math.round(sec * 100) / 100, ts: Date.now() })
+      const rawCode = String(body?.code || '').toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 8)
+      const code = /^STR-[A-Z0-9]{4}$/.test(rawCode) ? rawCode : ''
+      leaderboard.push({ name, plate, code, carId, sec: Math.round(sec * 100) / 100, ts: Date.now() })
       leaderboard.sort((a, b) => a.sec - b.sec)
-      if (leaderboard.length > 50) leaderboard.length = 50
+      if (leaderboard.length > 100) leaderboard.length = 100
       return sendJson(res, 201, { ok: true, entries: leaderboard.slice(0, 20) }, corsOrigin)
     }
 

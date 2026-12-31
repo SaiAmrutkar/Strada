@@ -558,3 +558,140 @@
     padding: .34em .75em;
   }
 }
+
+/* Commercial lobby top HUD bar (Free Fire / BGMI inspired) */
+.hubTopBar {
+  position: fixed;
+  top: max(14px, env(safe-area-inset-top, 14px));
+  left: max(18px, env(safe-area-inset-left, 18px));
+  right: max(18px, env(safe-area-inset-right, 18px));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  z-index: 12;
+  pointer-events: none;
+}
+.hubTopBar > * { pointer-events: auto; }
+.hubProfileChip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 14px 6px 6px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #0b131ce6, #142230d4);
+  border: 1px solid #ffbe3866;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 6px 18px #0006;
+  text-align: left;
+}
+.hubAvatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #ffb428, #ffd670);
+  color: #131512;
+  font-weight: 800;
+  font-size: 15px;
+}
+.hubMeta { display: grid; gap: 2px; line-height: 1.1; }
+.hubMeta strong { font-size: 13px; letter-spacing: .04em; color: #f6f8fa; }
+.hubMeta small { display: flex; align-items: center; gap: 6px; font-size: 10px; letter-spacing: .08em; color: #ffcf66; }
+.hubXp { display: inline-block; width: 58px; height: 5px; border-radius: 999px; background: #ffffff26; overflow: hidden; }
+.hubXp b { display: block; height: 100%; background: linear-gradient(90deg, #ffb428, #ffe28a); }
+.hubTopRight { display: flex; align-items: center; gap: 8px; }
+.hubCoinPill,
+.hubOnlinePill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: #0b131ce0;
+  border: 1px solid #d7e8f733;
+  backdrop-filter: blur(8px);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: #ffcf66;
+}
+.hubOnlinePill { color: #dce8f2; }
+.hubIconBtn {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #0b131ce0;
+  border: 1px solid #d7e8f738;
+  backdrop-filter: blur(8px);
+  color: #f4f7fa;
+  transition: border-color .15s ease, color .15s ease, transform .14s ease;
+}
+.hubIconBtn:hover { border-color: #ffbe38; color: #ffcf66; transform: translateY(-1px); }
+@media (max-width: 720px) {
+  .hubOnlinePill { display: none; }
+  .hubTopBar { gap: 6px; }
+  .hubIconBtn { width: 32px; height: 32px; }
+}
+
+/* On-screen driving action pills: Repair, Spoiler & Nitro Boost */
+.hudActions {
+  position: fixed;
+  left: max(18px, env(safe-area-inset-left, 18px));
+  bottom: max(56px, env(safe-area-inset-bottom, 56px));
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  z-index: 6;
+  pointer-events: none;
+}
+.hudPill {
+  pointer-events: auto;
+  position: relative;
+  overflow: hidden;
+  padding: 7px 12px;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: #eaf2f8;
+  background: #0b131cd4;
+  border: 1px solid #d7e8f73d;
+  backdrop-filter: blur(6px);
+  text-shadow: 0 1px 3px #000b;
+  transition: border-color .14s ease, color .14s ease, transform .12s ease;
+}
+.hudPill:hover { border-color: #ffbe38; color: #ffcf66; }
+.hudPill.alert {
+  border-color: #ff8865;
+  color: #ffe3da;
+  background: linear-gradient(90deg, #4b180ee6, #21110de0);
+  box-shadow: 0 0 14px #ff7b5255;
+}
+.hudPill.boost { min-width: 74px; color: #fff6d9; }
+.hudPill.boost span { position: relative; z-index: 1; }
+.hudPill.boost i {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #ffb42888, #38d6ff99);
+  transform-origin: left center;
+  transform: scaleX(1);
+  transition: transform .08s linear;
+}
+.hudPill.boost.firing { border-color: #5ee7ff; box-shadow: 0 0 18px #38d6ff88; }
+.friendRow { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+@media (max-width: 640px) {
+  .hudActions {
+    bottom: auto;
+    top: calc(var(--bottom, 17px) + 52px);
+    left: max(10px, env(safe-area-inset-left, 10px));
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .hudPill { font-size: 10px; padding: 6px 10px; }
+}

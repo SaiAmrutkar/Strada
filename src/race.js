@@ -5,7 +5,7 @@ import {lineup,paint} from './motor.js'
 import {LENGTH,clamp,curve,smooth} from './route.js'
 
 const {abs,cos,sin,max,min,sign,sqrt}=Math
-export const difficultyNames=['Club','Pro']
+export const difficultyNames=['Club','Pro','Ace','Legend']
 export const raceGrid=[
   {name:'G. Serra',carId:1,tint:1},
   {name:'L. Riva',carId:0,tint:4},
@@ -64,9 +64,9 @@ class Opponent {
     this.assist='tour'
     this.autopilot=true
     this.manual=false
-    this.reaction=driver.reaction*(level ? .52:.71)
-    this.power=min(1,driver.power+.217*level)
-    this.desired=driver.top+12.6*level
+    this.reaction=driver.reaction*([.71,.52,.36,.22][level]??.71)
+    this.power=min(1,driver.power+[0,.217,.31,.38][level])
+    this.desired=driver.top+[0,12.6,19.5,25.5][level]
     this.targetSpeed=0
     this.input={throttle:0,turn:0,brake:0,hand:0}
     weather(s,this)
@@ -84,7 +84,7 @@ function entry(name,grid,carId,tint,d,car){
 }
 
 export function resetRace(s){
-  const level=s.difficulty===1?1:0
+  const level=clamp(Math.round(s.difficulty||0),0,difficultyNames.length-1)
   const order=[]
   s.traffic=[]
   s.l=1.67
@@ -104,8 +104,8 @@ export function resetRace(s){
 function pace(t,level){
   const p=t.driver,u=max(0,t.speed)
   const dampness=t.wetness*(1-.53*t.lamps)
-  const grip=(p.grip+2.18*level)*(1.077-.085*dampness-.025*t.rain)
-  const decel=(p.brake+2.12*level)*(1.06-.078*dampness)
+  const grip=(p.grip+[0,2.18,3.6,4.9][level])*(1.077-.085*dampness-.025*t.rain)
+  const decel=(p.brake+[0,2.12,3.4,4.6][level])*(1.06-.078*dampness)
   const margin=9.7+u*.247
   let limit=t.desired*t.desired
   for(let i=0;i<=246;i+=6){

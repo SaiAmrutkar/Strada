@@ -91,7 +91,7 @@ function powertrain(s,cfg,dt){
   s.driveLoad=damp(s.driveLoad,opening,boostLag,dt)
   const shiftCut=s.shift>0?smooth(1,.77,s.shift/s.shiftLength)*smooth(.03,.59,s.shift/s.shiftLength):0
   const torque=(.735+.465*sin(clamp((load+.13)*2.522,0,Math.PI)))*cfg.boost
-  const hp=s.car.power
+  const hp=s.car.power*(s.engineMult||1)*(s.boostActive?1.22*(s.turboMult||1):1)
   const power=hp*745.7*.893/s.car.weight
   const coupledSpeed=cfg.gears[max(0,s.gear-1)]/3.6
   const demand=back?-s.driveLoad*5.31*smooth(11.9,10.43,speed):
@@ -171,12 +171,19 @@ export function stepChassis(s,input,dt){
   const engineOn=s.engineOn!==false
   const engModeMult=s.engineMode===0?.82:s.engineMode===2?1.12:1
   const engUp=s.engineMult||1
-  const gas=s.wrecked||!engineOn?0:clamp(+input.throttle||0,0,1)*engModeMult*engUp
+  const rawGas=s.wrecked||!engineOn?0:clamp(+input.throttle||0,0,1)
+  if(s.boostCharge===undefined)s.boostCharge=1
+  const boostActive=!!(input.boost&&!s.wrecked&&engineOn&&rawGas>.05&&s.boostCharge>.02)
+  if(boostActive)s.boostCharge=max(0,s.boostCharge-dt*.24)
+  else s.boostCharge=min(1,s.boostCharge+dt*(s.drafting?.14:.065))
+  s.boostActive=boostActive
+  const turboKick=boostActive?1.24*(s.turboMult||1):1
+  const gas=rawGas*engModeMult*engUp*turboKick
   const stop=s.wrecked ? .83:clamp(+input.brake||0,0,1)
   s.throttle=damp(s.throttle,clamp(gas,0,1),gas>s.throttle?19:31,dt)
   s.hand=damp(s.hand,hand,hand>s.hand?13:8,dt)
   s.brake=damp(s.brake,stop,26,dt)
-  s.angle=damp(s.angle,turn,auto?19:turn===0?16.5:turn*s.angle<0?18.5:14.2,dt)
+  s.angle=damp(s.angle,turn,auto?19:pilot?(turn===0?15.5:turn*s.angle<0?16:12.2):(turn===0?16.5:turn*s.angle<0?18.5:14.2),dt)
   const u=s.vel,v=s.sideVel,r=s.rot,speed=abs(u)
   const slope=grade(s.d)
   const incline=bank(s.d)-.00234*s.l
@@ -188,7 +195,7 @@ export function stepChassis(s,input,dt){
   s.normalG=damp(s.normalG,vertical,8,dt)
   s.lamps=tunnelShade(s.d)
   const wet=s.wetness*(1-.54*s.lamps)
-  const coefficient=car.grip*(1.274-.221*wet)*(pilot?1.065:1)
+  const coefficient=car.grip*(1.274-.221*wet)*(pilot?1.065:1)*(s.tyreMult||1)
   stepAero(s,dt)
   const wingDown=s.ride.wingDownN/car.weight
   const spoilerStatic=s.spoilerMode===2?.00018:s.spoilerMode===1?-.00004:0
@@ -234,7 +241,7 @@ export function stepChassis(s,input,dt){
   // The driver can smoothly oppose a damaged rack while steering clear of barriers.
   const rackPull=ride.rack*(abs(turn)>.15?.55:1)
   s.steerDemand=clamp((s.wrecked?0:desired)+rackPull,-cfg.lock,cfg.lock)
-  s.steer=damp(s.steer,s.steerDemand,auto?19.5:24.5,dt)
+  s.steer=damp(s.steer,s.steerDemand,pilot?19.5:24.5,dt)
   const sd=sin(s.steer),cd=cos(s.steer)
   const fwdFront=u*cd+(v+a*r)*sd
   const frontSlip=atan2(u*sd-(v+a*r)*cd,max(5.5,abs(fwdFront)))
@@ -244,7 +251,7 @@ export function stepChassis(s,input,dt){
   // A tyre sliding broadside with almost no forward motion uses its
   // friction to arrest lateral slip even with the brakes fully applied.
   const rolling=abs(v)>.31?min(1,speed/(.64*abs(v))):1
-  const brakeDemand=brake*16.42*rolling
+  const brakeDemand=brake*16.42*rolling*(s.brakeMult||1)
   const fBias=mix(cfg.brakes,weightF,.536)
   const stopF=brakeDemand*fBias*(1-ride.frontFade)
   const serviceR=brakeDemand*(1-fBias)*(1-ride.rearFade)
@@ -278,13 +285,13 @@ export function stepChassis(s,input,dt){
   const imbalance=clamp(split,-splitLimit,splitLimit)
   const roadMoment=(dir*ride.pull+imbalance*ride.track*.5)*(pilot ? .283:.555)*smooth(2,9,speed)
   const yawMoment=(a*fy-b*fy1+roadMoment)/cfg.inertia
-  const stability=((pilot?3.83:2.47)+4.78*brake)*(1-.878*s.hand)*smooth(3,13,speed)
+  const stability=((pilot?3.83:2.47)+4.78*brake)*(1-.878*s.hand)*smooth(3,13,speed)*(s.suspMult||1)
   const yawSafe=clamp(grip/max(6,speed),.138,2.1)
   const counter=beta*stability*(1.62+smooth(.07,.184,abs(beta))*2.21)
   const corrective=clamp((target-r)*stability+counter,-3.83,3.83)
-  const spin=clamp((abs(r)-yawSafe*(auto?1.24:1.08))*5.58,0,6.6)*sign(r)
+  const spin=clamp((abs(r)-yawSafe*1.24)*5.58,0,6.6)*sign(r)
   const yawAcc=yawMoment+corrective-spin*(1-.63*s.hand)
-  const maxSpin=auto ? .32:.86
+  const maxSpin=auto ? .32:.986
   // Stability control arrests a developing spin before the car can face
   // backwards in this road corridor, but leaves the driven axle free to slip.
   const arrest=smooth(maxSpin*.561,maxSpin,abs(s.yaw))*smooth(.2,3,speed)

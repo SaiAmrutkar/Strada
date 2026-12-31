@@ -89,6 +89,8 @@ export class Drive {
   recover(){
     if(this.finished)return
     this.hitHistory.clear()
+    this.incident=null
+    this.repairs=(this.repairs||0)+1
     this.pair?.resetCar()
     this.mp?.resetCar()
     const penalty=this.racing&&this.started&&!this.wrecked?3:0

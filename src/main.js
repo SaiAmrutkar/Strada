@@ -77,6 +77,12 @@ export class Strada {
       if(!this.menu.page)this.hud.toast('Now playing   /   '+tracks[id],3)
     }
     this.input=new Input(this)
+    const boostEl=document.getElementById('hudBoost')
+    if(boostEl){
+      const setBoost=on=>{this.input.boostHold=on}
+      boostEl.addEventListener('pointerdown',e=>{e.preventDefault();setBoost(true)})
+      for(const ev of ['pointerup','pointerleave','pointercancel'])boostEl.addEventListener(ev,()=>setBoost(false))
+    }
     this.menu=new Menu(this)
     this.duo=new Duo(this,staging)
     this.mp=new MultiplayerController(this,staging)
@@ -278,6 +284,11 @@ export class Strada {
     s.npcNoRepair=!!p.npcNoRepair
     s.engineMult=this.progress.engineMult(s.carId)
     s.aeroMult=this.progress.aeroMult(s.carId)
+    s.tyreMult=this.progress.tyreMult(s.carId)
+    s.brakeMult=this.progress.brakeMult(s.carId)
+    s.suspMult=this.progress.suspMult(s.carId)
+    s.turboMult=this.progress.turboMult(s.carId)
+    if(light.sky===2&&s.kmh>10)this.progress.unlock('night_owl',(m,t)=>this.hud.toast(m,t))
     if(!s.manual)s.request=0
     if(!s.competing)s.difficulty=p.difficulty
     s.trafficEnabled=p.traffic&&!s.racing&&!s.competing&&!s.pair&&!s.mp
@@ -357,6 +368,7 @@ export class Strada {
     if(name==='spoiler'){
       p.spoiler=((p.spoiler||0)+1)%3
       this.applyPrefs()
+      this.progress.noteSpoilerFlip((m,t)=>this.hud.toast(m,t))
       this.hud.toast('Spoiler · '+SPOILER_MODES[p.spoiler],1.4)
     }
     if(name==='engineMode'){
@@ -396,6 +408,7 @@ export class Strada {
     if(type==='blowout')this.input.feedback.blowout()
     if(type==='impact'){
       hud.expire(Infinity)
+      this.progress.unlock('first_crash',(m,t)=>this.hud.toast(m,t))
       if(data.critical)s.incident=captureImpact(s,data,!s.pair&&!s.mp&&this.prefs.cinematic&&!this.reducedMotion.matches)
       this.input.feedback.impact(data)
       g.crashes.impact(data)
@@ -404,12 +417,14 @@ export class Strada {
     }
     if(type==='recover'){
       this.input.feedback.stop()
+      s.incident=null
       g.crashes.reset(s)
       g.trails.reset()
       g.leaves.reset()
       g.cockpit.repair?.()
       g.force=true
-      hud.toast(data?.penalty?'Car repaired   +'+data.penalty+' s':'Car repaired',1.55)
+      this.progress.noteRepair((m,t)=>this.hud.toast(m,t))
+      hud.toast(data?.penalty?'Car repaired   +'+data.penalty+' s':'Car repaired!',1.55)
     }
     if(type==='shiftLimit')hud.toast('Too fast for that gear',1.18)
     if(type==='pilot')this.audio.cue(data?'confirm':'back')
@@ -423,7 +438,7 @@ export class Strada {
       if(s.racing&&s.valid){
         this.progress.recordBestTime(s.carId,lineup[s.carId].name,s.timing)
         this.progress.addCoins(120,(m,t)=>this.hud.toast(m,t))
-        if(this.mp?.online)this.mp.client.submitLeaderboard({name:this.mp.name,plate:this.progress.data.plate,carId:s.carId,sec:s.timing})
+        if(this.mp?.online)this.mp.client.submitLeaderboard({name:this.mp.name,plate:this.progress.data.plate,code:this.progress.data.friendCode,carId:s.carId,sec:s.timing})
       }
       if(s.competing){
         const place=s.race?.place||4
