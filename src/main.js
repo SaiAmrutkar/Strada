@@ -288,6 +288,8 @@ export class Strada {
     s.engineMode=p.engineMode??1
     if(s.engineOn===undefined)s.engineOn=true
     s.npcNoRepair=!!p.npcNoRepair
+    s.plateText=this.progress.data.plate||'STRADA'
+    s.flameColor=this.progress.data.flameColor||0
     s.engineMult=this.progress.engineMult(s.carId)
     s.aeroMult=this.progress.aeroMult(s.carId)
     s.tyreMult=this.progress.tyreMult(s.carId)
@@ -542,6 +544,17 @@ export class Strada {
       const prevStroke=s.ride?.wingStroke||0,prevAttack=s.ride?.wingAttack||0
       stepAero(s,clamp(seconds,0,.05))
       if(Math.abs((s.ride?.wingStroke||0)-prevStroke)>.002||Math.abs((s.ride?.wingAttack||0)-prevAttack)>.002)this.dirty=true
+    }
+    if(!this.menu.page&&!s.finished){
+      this._speedMarks||=new Set()
+      for(const [kmh,bonus] of [[200,50],[250,100],[300,200]]){
+        if(s.kmh>=kmh&&!this._speedMarks.has(kmh)){
+          this._speedMarks.add(kmh)
+          this.progress.addCoins(bonus,(m,t)=>this.hud.toast(m,t))
+          this.hud.toast(kmh+' KM/H!  +'+bonus+' ◉',2.4)
+          this.audio.cue('confirm')
+        }
+      }
     }
     if(this.still!==still){
       this.still=still

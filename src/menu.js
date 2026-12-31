@@ -13,7 +13,7 @@ import {designOptions,designFor,raceNumbers} from './livery.js'
 import {weatherNames} from './climate.js'
 import {tracks} from './audio.js'
 import {prettyKey, DEFAULT_KEYBINDS} from './input.js'
-import {ACHIEVEMENTS, DAILY_CHALLENGES, INTERIOR_TRIMS, SPOILER_MODES, ENGINE_MODES, UPGRADE_COSTS, UPGRADE_SECTIONS} from './progress.js'
+import {ACHIEVEMENTS, DAILY_CHALLENGES, INTERIOR_TRIMS, NITRO_FLAMES, SPOILER_MODES, ENGINE_MODES, UPGRADE_COSTS, UPGRADE_SECTIONS} from './progress.js'
 const PART_ORBITS = {
   full:       { azimuth: .759, pitch: .205, radius: 7.78, height: .66, fov: 37, shift: .193, garage: true },
   engine:     { azimuth: .45,  pitch: .28,  radius: 4.6,  height: .76, fov: 36, shift: .20,  garage: true },
@@ -333,6 +333,7 @@ export class Menu {
         '<input id="plateInput" class="mpInput" maxlength="8" placeholder="STRADA" value="'+prog.plate+'">'+
         row('save-plate','Save Plate','check')+
         adjust('interior-trim','Interior Trim',INTERIOR_TRIMS[prog.interior])+
+        adjust('flame-color','Nitro Flame',NITRO_FLAMES[prog.flameColor||0].name)+
         '<label for="redeemInput" class="driveTag">Redeem Code</label>'+
         '<input id="redeemInput" class="mpInput" maxlength="20" placeholder="Enter code">'+
         row('redeem-code','Redeem Code','duoKey')+
@@ -388,6 +389,7 @@ export class Menu {
       body='<div class="stack"><div class="garageCoinBar"><span>STRADA COINS</span><strong>'+prog.data.coins+' ◉</strong></div><div class="kicker">Plate: '+prog.data.plate+'</div><div class="subhead">'+car.name+'</div><div class="detail">'+car.type+'</div>'+
        stats([['Power',Math.round(car.power*prog.engineMult(s.carId))+' hp'],['Grip',Math.round(prog.tyreMult(s.carId)*100)+'%'],['Brakes',Math.round(prog.brakeMult(s.carId)*100)+'%'],['Spoiler',SPOILER_MODES[p.spoiler||0]],['Top speed',Math.round(car.speed*prog.engineMult(s.carId)*(p.imperial?.621371:1))+(p.imperial?' mph':' km/h')]])+
        '<div class="kicker">Performance Tuning (Each Section Lv 0–5)</div>'+upgradeRows+
+       adjust('flame-color','Nitro Flame',NITRO_FLAMES[prog.data.flameColor||0].name,'chequers')+
        '<div class="kicker">'+colours[paint][0]+'</div><div class="swatches">'+colours.map(([label,hex],i)=>'<button data-action="paint-'+i+'" aria-label="'+label+'" title="'+label+'" class="swatch '+(i===paint?'on':'')+'" style="--color:'+hex+'"></button>').join('')+'</div>'+
        lineup.map((v,i)=>row('car-'+i,v.name,'#0'+(i+1),s.carId===i?icon('check'):'')).join('')+
        row('workshop','Paint, Livery & Wheels','tune',icon('arrow',15))+'</div>'
@@ -554,8 +556,16 @@ export class Menu {
     if(name==='save-plate'){
       const el=document.getElementById('plateInput')
       app.progress.setPlate(el?.value||'STRADA')
+      app.applyPrefs()
       if(app.mp?.room)app.mp.client.updateProfile(app.mp.profile())
       app.audio.cue('confirm')
+      this.build()
+      return
+    }
+    if(name==='flame-color'){
+      app.progress.setFlameColor((app.progress.data.flameColor||0)+step)
+      app.applyPrefs()
+      app.audio.cue('tap')
       this.build()
       return
     }

@@ -358,6 +358,7 @@ export class Renderer {
     this.car.pose(s.rearWheel??s.wheel??0,s.steer||0,s.pitch||0,s.roll||0,s.heave||0,brake,light,s.reverseLight,s.frontWheel,s.ride,shutter?s:null)
     setCoat(this.car.params,s)
     this.car.updateAero?.(s)
+    this.updateBoostAndPlate(s)
     this.car.updateMatrixWorld()
     const buddy=this.reflector
     buddy.position.copy(this.car.position)
@@ -370,6 +371,173 @@ export class Renderer {
     u.playerPos.value.copy(this.car.position);u.playerDir.value.set(Math.sin(a),0,-Math.cos(a))
     u.brakePower.value=brake;u.lampsOn.value=light
     u.forest.value=blend(d,forests,76)
+  }
+  updateBoostAndPlate(s){
+    const car=this.car
+    if(!car)return
+    const id=s.carId||0
+    // 1) Dynamic 3D license plate overlay on the rear bumper
+    if(this.plateText!==s.plateText||this.plateCar!==id){
+      const target=car.shell||car
+      if(!this.plateMesh){
+        const cv=document.createElement('canvas')
+        cv.width=256;cv.height=56
+        this.plateCanvas=cv
+        this.plateTex=new T.CanvasTexture(cv)
+        this.plateTex.colorSpace=T.SRGBColorSpace
+        const geo=new T.PlaneGeometry(.56,.122)
+        const mat=new T.MeshBasicMaterial({map:this.plateTex,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4})
+        this.plateMesh=new T.Mesh(geo,mat)
+        this.plateMesh.renderOrder=4
+        this.plateMesh.name='Custom License Plate'
+        target.add(this.plateMesh)
+      }else if(this.plateMesh.parent!==target){
+        target.add(this.plateMesh)
+      }
+      // Flush rear bumper plate slot per car model
+      const slots=[
+        [0, .392, 2.282, -.04], // Corsa 6S
+        [0, .430, 2.352, -.04], // Falco R
+        [0, .405, 2.212, -.03], // Strale 82
+      ]
+      const [px,py,pz,rx]=slots[id]||slots[0]
+      this.plateMesh.position.set(px,py,pz)
+      this.plateMesh.rotation.set(rx,0,0)
+      const cv=this.plateCanvas,ctx=cv.getContext('2d')
+      const txt=String(s.plateText||'STRADA').toUpperCase().slice(0,8)
+      ctx.fillStyle='#f3f4f2';ctx.fillRect(0,0,256,56)
+      ctx.fillStyle='#1643a6';ctx.fillRect(0,0,30,56)
+      ctx.fillRect(226,0,30,56)
+      ctx.fillStyle='#ffd23f';ctx.beginPath();ctx.arc(15,17,6,0,Math.PI*2);ctx.stroke()
+      ctx.strokeStyle='#151a1e';ctx.lineWidth=3;ctx.strokeRect(1.5,1.5,253,53)
+      ctx.fillStyle='#12161a';ctx.font='700 32px Bahnschrift, Arial Narrow, Arial, sans-serif'
+      ctx.textAlign='center';ctx.textBaseline='middle'
+      ctx.fillText(txt,128,30,186)
+      this.plateTex.needsUpdate=true
+      this.plateText=s.plateText
+      this.plateCar=id
+    }
+    // 2) Twin 3D exhaust boost flames + colorful trailing particles (active on Nitro & upshift backfire!)
+    if(!this.boostRig){
+      const rig=new T.Group()
+      rig.name='Nitro Exhaust Rig'
+      const coneGeo=new T.ConeGeometry(.095,1.05,12,1,true)
+      coneGeo.translate(0,-.52,0)
+      coneGeo.rotateX(-Math.PI/2)
+      const coreMat=new T.MeshBasicMaterial({color:0x66f8ff,transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide})
+      const outerMat=new T.MeshBasicMaterial({color:0x2b7bff,transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide})
+      const flames=[]
+      for(const side of [-1,1]){
+        const f=new T.Group()
+        const o=new T.Mesh(coneGeo,outerMat)
+        const c=new T.Mesh(coneGeo,coreMat)
+        c.scale.set(.58,.58,.78)
+        f.add(o,c)
+        rig.add(f)
+        flames.push(f)
+      }
+      // Colorful spark/plume trail (48 additive points behind the pipes)
+      const count=48
+      const pos=new Float32Array(count*3)
+      const col=new Float32Array(count*3)
+      const pGeo=new T.BufferGeometry()
+      pGeo.setAttribute('position',new T.BufferAttribute(pos,3))
+      pGeo.setAttribute('color',new T.BufferAttribute(col,3))
+      const pMat=new T.PointsMaterial({size:.22,vertexColors:true,transparent:true,opacity:.92,blending:T.AdditiveBlending,depthWrite:false,sizeAttenuation:true})
+      const pts=new T.Points(pGeo,pMat)
+      pts.frustumCulled=false
+      rig.add(pts)
+      const life=new Float32Array(count)
+      const velArr=new Float32Array(count*3)
+      this.boostRig={rig,flames,coreMat,outerMat,pts,pGeo,pMat,life,velArr,cursor:0}
+      ;(car.shell||car).add(rig)
+    }else if(this.boostRig.rig.parent!==(car.shell||car)){
+      ;(car.shell||car).add(this.boostRig.rig)
+    }
+    const br=this.boostRig
+    const pipeSlots=[
+      [-.56,.23,2.29,.56,.23,2.29],
+      [-.26,.24,2.35,.26,.24,2.35],
+      [-.52,.23,2.22,.52,.23,2.22],
+    ][id]||[-.56,.23,2.29,.56,.23,2.29]
+    br.flames[0].position.set(pipeSlots[0],pipeSlots[1],pipeSlots[2])
+    br.flames[1].position.set(pipeSlots[3],pipeSlots[4],pipeSlots[5])
+    const pop=s.shift>0&&s.vel>10&&!s.wrecked
+    const firing=!!(s.boostActive||pop)
+    const palette=[
+      [0x62f7ff,0x1a78ff],
+      [0xffe478,0xff4514],
+      [0xf28cff,0x5c3aff],
+      [0x8dffb8,0x00b8d4],
+      [0xff9e70,0xff1e56],
+    ]
+    const fIdx=s.flameColor||0
+    if(fIdx===5){
+      const hue=((s.time||0)*1.3)%1
+      br.coreMat.color.setHSL(hue,1,.78)
+      br.outerMat.color.setHSL((hue+.22)%1,1,.55)
+    }else{
+      const [cHex,oHex]=palette[fIdx]||palette[0]
+      br.coreMat.color.setHex(cHex)
+      br.outerMat.color.setHex(oHex)
+    }
+    const pulse=.82+Math.sin((s.time||0)*58)*.26
+    if(s.boostActive){
+      br.coreMat.opacity=.92
+      br.outerMat.opacity=.72
+      const len=(1.15+.35*pulse)
+      br.flames[0].scale.set(1.05,1.05,len)
+      br.flames[1].scale.set(1.05,1.05,len)
+    }else if(pop){
+      br.coreMat.opacity=.85
+      br.outerMat.opacity=.55
+      br.flames[0].scale.set(.8,.8,.55)
+      br.flames[1].scale.set(.8,.8,.55)
+    }else{
+      br.coreMat.opacity=0
+      br.outerMat.opacity=0
+    }
+    const pos=br.pGeo.attributes.position.array
+    const col=br.pGeo.attributes.color.array
+    if(firing){
+      const spawn=s.boostActive?3:1
+      for(let k=0;k<spawn;k++){
+        const i=br.cursor++%br.life.length
+        const left=i%2===0
+        pos[i*3]=(left?pipeSlots[0]:pipeSlots[3])+(Math.random()-.5)*.08
+        pos[i*3+1]=(left?pipeSlots[1]:pipeSlots[4])+(Math.random()-.5)*.08
+        pos[i*3+2]=(left?pipeSlots[2]:pipeSlots[5])+.05
+        br.velArr[i*3]=(Math.random()-.5)*.9
+        br.velArr[i*3+1]=(Math.random()-.2)*.65
+        br.velArr[i*3+2]=5+Math.random()*5
+        br.life[i]=s.boostActive?.42+Math.random()*.28:.2
+        if(fIdx===5){
+          const c=this._tmpFlameCol||(this._tmpFlameCol=new T.Color())
+          c.setHSL(((s.time||0)*1.6+Math.random()*.35)%1,1,.62)
+          col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b
+        }else{
+          const c=k%2===0?br.coreMat.color:br.outerMat.color
+          col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b
+        }
+      }
+    }
+    let alive=false
+    for(let i=0;i<br.life.length;i++){
+      if(br.life[i]>0){
+        alive=true
+        br.life[i]-=0.016
+        pos[i*3]+=br.velArr[i*3]*0.016
+        pos[i*3+1]+=br.velArr[i*3+1]*0.016
+        pos[i*3+2]+=br.velArr[i*3+2]*0.016
+      }else{
+        pos[i*3+1]=-100
+      }
+    }
+    br.pts.visible=alive
+    if(alive){
+      br.pGeo.attributes.position.needsUpdate=true
+      br.pGeo.attributes.color.needsUpdate=true
+    }
   }
   // A second driver has the same bodywork and deformation mesh as the
   // local car. Both can select the same model: their paint, wheel frames,

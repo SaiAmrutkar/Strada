@@ -72,13 +72,14 @@ function smooth(a,b,x){
   return u*u*(3-2*u)
 }
 
-// A measured hinge line in Y-up game coordinates. At full speed extend
-// 44 mm upwards and 13 mm aft, then tip the trailing edge up under braking.
+// A measured hinge line in Y-up game coordinates. Made noticeably more
+// expressive so switching Auto / Low Drag / High Downforce visibly moves
+// the rear wing up, back, and into an aggressive air-brake angle.
 function poseWing(pose,pins,stroke,airBrake){
-  const angle=.058*stroke+.177*airBrake
+  const angle=.15*stroke+.31*airBrake
   const c=Math.cos(angle),s=Math.sin(angle)
-  const dy=1.028*(1-c)-2.00783*s+.044*stroke+.006*airBrake
-  const dz=2.00783*(1-c)+1.028*s+.013*stroke
+  const dy=1.028*(1-c)-2.00783*s+.135*stroke+.018*airBrake
+  const dz=2.00783*(1-c)+1.028*s+.032*stroke
   pose[0]=c;pose[1]=s;pose[2]=dy;pose[3]=dz
   // Each pin centre is attached to the same triangle on either side of
   // the stay. Use its barycentric contribution from the two moving corners

@@ -16,6 +16,14 @@ export const UPGRADE_SECTIONS = [
 export const INTERIOR_TRIMS = ['Classic Black', 'Saddle Tan', 'Carbon Slate', 'Alcantara Gold']
 export const SPOILER_MODES = ['Auto', 'Low Drag', 'High Downforce']
 export const ENGINE_MODES = ['Eco', 'Sport', 'Race']
+export const NITRO_FLAMES = [
+  { name: 'Electric Cyan', core: 0x62f7ff, outer: 0x1a78ff, css: '#38e8ff' },
+  { name: 'Blazing Amber', core: 0xffe478, outer: 0xff4514, css: '#ffae24' },
+  { name: 'Plasma Violet', core: 0xf28cff, outer: 0x5c3aff, css: '#d066ff' },
+  { name: 'Emerald Surge', core: 0x8dffb8, outer: 0x00b8d4, css: '#3cf09e' },
+  { name: 'Cherry Red',    core: 0xff9e70, outer: 0xff1e56, css: '#ff3b66' },
+  { name: 'Rainbow Drift', core: 0xffffff, outer: 0xff44cc, css: 'linear-gradient(90deg,#ff4d6d,#ffcf48,#4effa3,#38e8ff,#c77dff)' },
+]
 
 export const ACHIEVEMENTS = [
   { id: 'first_drive', title: 'License? What License?', desc: 'Hit the road on Passo Sera', reward: 50 },
@@ -72,6 +80,7 @@ function defaultData() {
     spoilerFlips: 0,
     plate: 'STRADA',
     interior: 0,
+    flameColor: 0,
     friendCode: makeFriendCode(),
     friends: [], // [{ code, name }]
     googleUser: null, // { name, email, photo } when Firebase Auth is configured
@@ -116,6 +125,7 @@ export class Progress {
         spoilerFlips: Number.isInteger(raw.spoilerFlips) && raw.spoilerFlips >= 0 ? raw.spoilerFlips : 0,
         plate: typeof raw.plate === 'string' ? raw.plate.replace(/[^A-Z0-9 -]/gi, '').toUpperCase().slice(0, 8) || 'STRADA' : 'STRADA',
         interior: Number.isInteger(raw.interior) && raw.interior >= 0 && raw.interior < INTERIOR_TRIMS.length ? raw.interior : 0,
+        flameColor: Number.isInteger(raw.flameColor) && raw.flameColor >= 0 && raw.flameColor < NITRO_FLAMES.length ? raw.flameColor : 0,
         friendCode: typeof raw.friendCode === 'string' && /^STR-[A-Z0-9]{4}$/.test(raw.friendCode) ? raw.friendCode : base.friendCode,
         friends: Array.isArray(raw.friends)
           ? raw.friends.filter(f => f && typeof f.code === 'string' && typeof f.name === 'string').slice(0, 50)
@@ -198,6 +208,11 @@ export class Progress {
 
   setInterior(idx) {
     this.data.interior = ((idx % INTERIOR_TRIMS.length) + INTERIOR_TRIMS.length) % INTERIOR_TRIMS.length
+    this.save()
+  }
+
+  setFlameColor(idx) {
+    this.data.flameColor = ((idx % NITRO_FLAMES.length) + NITRO_FLAMES.length) % NITRO_FLAMES.length
     this.save()
   }
 
