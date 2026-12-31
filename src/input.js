@@ -41,6 +41,9 @@ export class Input {
     this.feedback=new Feedback()
     this.readPads=true
     this.controller=false
+    this.boostHold=false
+    this.boostLatched=false
+    this.boostKeyDown=false
     this.rebinding=null
     this.values={turn:0,throttle:0,brake:0,hand:0,look:0,back:0}
     const unlock=()=>app.audio.start()
@@ -155,8 +158,17 @@ export class Input {
     this.deck.read(v)
     v.turn=clamp(v.turn,-1,1)
     v.look=clamp(v.look,-1,1)
-    const boostHeld=this.keys.has('ShiftLeft')||this.keys.has('ShiftRight')||this.boostHold
-  v.boost=boostHeld?1:0
-  return v
+    const shiftDown=this.keys.has('ShiftLeft')||this.keys.has('ShiftRight')
+    if(app.prefs?.nitroMode===1){
+      if(shiftDown&&!this.boostKeyDown)this.boostLatched=!this.boostLatched
+      if((app.state?.boostCharge??1)<=.03)this.boostLatched=false
+      this.boostKeyDown=shiftDown
+      v.boost=this.boostLatched?1:0
+    }else{
+      this.boostLatched=false
+      this.boostKeyDown=shiftDown
+      v.boost=(shiftDown||this.boostHold)?1:0
+    }
+    return v
   }
 }

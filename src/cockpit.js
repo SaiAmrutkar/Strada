@@ -219,6 +219,7 @@ const cabin=/*glsl*/`
   varying float bent;
   varying float sunlight;
   uniform sampler2D instruments, navigation, engraving, rearView, hideMap;
+  uniform vec4 interiorTrim;
   uniform float chronoTime, driveLoad, lateralG, rainRate;
   uniform float revs;
   vec3 rear(bool wing,vec3 V,vec3 N){
@@ -563,6 +564,7 @@ const cabin=/*glsl*/`
     else if(m==58){base=vec3(.728,.584,.387);metal=.752;spec=.724;smoothness=.728;grain=.24;}
     else if(m==59){base=classic?vec3(.486,.248,.117):vec3(.553,.322,.167);}
     else if(m==60){base=track?vec3(.527,.076,.031):classic?vec3(.438,.271,.118):vec3(.656,.414,.184);spec=.114;smoothness=.647;}
+    if(leather&&m!=47&&interiorTrim.w>0.01)base=mix(base,interiorTrim.rgb,interiorTrim.w);
     else if(m==61||m==62){
       vec3 ink=m==62?vec3(1.,.199,.068):classic?vec3(.954,.86,.682):vec3(.939,.923,.852);
       // The selected R/N/D letter on the tunnel is coupled to the
@@ -993,6 +995,7 @@ export async function loadCockpit(u){
     ...u,...weather.uniforms,...grip.uniforms,carInverse:{value:new T.Matrix3()},modelID:{value:0},
     cabinEye:{value:new T.Vector3()},brakeIndicators:{value:new T.Vector3()},
     paintRGB:{value:new T.Color()},revs:{value:0},rearView:{value:rearMap.texture},
+    interiorTrim:{value:new T.Vector4(0,0,0,0)},
     chronoTime:{value:0},driveLoad:{value:0},lateralG:{value:0},hideMap:{value:null},
     dialAngle:{value:new T.Vector4()},shiftPull:{value:new T.Vector2()},
     controls:{value:new T.Vector4()},clutch:{value:0},
@@ -1069,6 +1072,9 @@ export async function loadCockpit(u){
     api.selector.set(lever.z*travel,knob,-.236+lever.w*travel)
     units.clutch.value=clutchTravel(s,index)
     units.paintRGB.value.copy(car.params.paintRGB.value)
+    const trims=[[0,0,0,0],[.44,.22,.11,.68],[.08,.095,.115,.72],[.28,.20,.08,.62]]
+    const tv=trims[api.interior||0]||trims[0]
+    units.interiorTrim.value.set(tv[0],tv[1],tv[2],tv[3])
     units.revs.value=clamp(s.rpm/s.maxRPM,0,1.12)
     gauges.update(s,index,!!api.imperial,u.lampsOn?.value??s.lamps)
     weather.update(s,car.panelDamage,index)
@@ -1130,7 +1136,7 @@ export async function loadCockpit(u){
   }
   const sunMap=new CabinLight(units,cockpitShaders.light,body,column,wheel,hands)
   const moveEye=camera=>units.cabinEye.value.copy(camera.position).sub(root.position).applyMatrix3(units.carInverse.value)
-  const api={root,depth,depthEnabled:false,pivot:column.position,selector:new T.Vector3(),moveEye,sunMap,update,reflect,imperial:false,hands:false,repair:weather.repair,impact:weather.impact}
+  const api={root,depth,depthEnabled:false,pivot:column.position,selector:new T.Vector3(),moveEye,sunMap,update,reflect,imperial:false,hands:false,interior:0,repair:weather.repair,impact:weather.impact}
   return api
 }
 

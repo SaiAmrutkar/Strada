@@ -31,7 +31,7 @@ const loader=document.getElementById('load')
 const saveKey='strada-passo-sera-1'
 function settings(){
   const p={
-    sky:0,weather:0,layout:0,difficulty:0,camera:0,car:0,assist:0,gearbox:0,spoiler:0,engineMode:1,countdown:1,npcNoRepair:false,quality:0,dynamic:true,frameLimit:0,traffic:true,hands:true,imperial:true,vibration:false,cinematic:!matchMedia('(prefers-reduced-motion: reduce)').matches,motion:!matchMedia('(prefers-reduced-motion: reduce)').matches,
+    sky:0,weather:0,layout:0,difficulty:0,raceMinutes:0,camera:0,car:0,assist:0,gearbox:0,spoiler:0,nitroMode:0,engineMode:1,countdown:1,npcNoRepair:false,quality:0,dynamic:true,frameLimit:0,traffic:true,hands:true,imperial:true,vibration:false,cinematic:!matchMedia('(prefers-reduced-motion: reduce)').matches,motion:!matchMedia('(prefers-reduced-motion: reduce)').matches,
     steering:0,reach:1,controlSize:1,contrast:1,leftPedals:false,keybinds:{...DEFAULT_KEYBINDS},
     muted:false,track:0,rival:0,sfx:.8,music:.38,fps:false,best:0,paints:lineup.map(c=>c.tint),designs:lineup.map(()=>designFor())
   }
@@ -81,9 +81,12 @@ export class Strada {
     this.input=new Input(this)
     const boostEl=document.getElementById('hudBoost')
     if(boostEl){
-      const setBoost=on=>{this.input.boostHold=on}
-      boostEl.addEventListener('pointerdown',e=>{e.preventDefault();setBoost(true)})
-      for(const ev of ['pointerup','pointerleave','pointercancel'])boostEl.addEventListener(ev,()=>setBoost(false))
+      boostEl.addEventListener('pointerdown',e=>{
+        e.preventDefault()
+        if(this.prefs.nitroMode===1)this.input.boostLatched=!this.input.boostLatched
+        else this.input.boostHold=true
+      })
+      for(const ev of ['pointerup','pointerleave','pointercancel'])boostEl.addEventListener(ev,()=>{this.input.boostHold=false})
     }
     this.menu=new Menu(this)
     this.duo=new Duo(this,staging)
@@ -277,6 +280,7 @@ export class Strada {
     if(s.pair||s.mp||!p.cinematic||this.reducedMotion.matches)s.incident=null
     g.cockpit.imperial=!!p.imperial
     g.cockpit.hands=p.hands
+    g.cockpit.interior=this.progress.data.interior||0
     this.quality()
     s.assist=p.assist?'sport':'tour'
     s.manual=p.gearbox===1
@@ -510,14 +514,18 @@ export class Strada {
       !input.brake&&!input.hand&&!input.throttle&&!input.turn
     const still=!!this.menu.page||parked||this.duo.locked
     if(this.menu.page==='mpHub'&&!this.reducedMotion.matches&&this.menu.orbit){
-      const t=now*.00028
-      this.menu.orbit.azimuth=.58+Math.sin(t)*.36
-      this.menu.orbit.pitch=.145+Math.sin(t*.7)*.025
-      if(!s.pair&&!s.mp&&s.trafficEnabled){
-        s.time+=clamp(seconds,0,.05)
-        updateTraffic(s,clamp(seconds,0,.05))
+      const dtMenu=now-this.lastDraw
+      if(dtMenu>=32||this.dirty){
+        const t=now*.00028
+        this.menu.orbit.azimuth=.58+Math.sin(t)*.36
+        this.menu.orbit.pitch=.145+Math.sin(t*.7)*.025
+        if(!s.pair&&!s.mp&&s.trafficEnabled){
+          const step=clamp(seconds,0,.05)
+          s.time+=step
+          updateTraffic(s,step)
+        }
+        this.dirty=true
       }
-      this.dirty=true
     }
     if((this.menu.page==='garage'||this.menu.page==='workshop')&&this.menu.targetOrbit&&this.menu.orbit){
       const o=this.menu.orbit,to=this.menu.targetOrbit,k=1-Math.exp(-clamp(seconds,0,.1)*6.5)
@@ -551,6 +559,13 @@ export class Strada {
         s.tick(input)
         this.input.feedback.sample(s,TICK)
         if(s.racing)this.trial.tick(s)
+        if(s.competing&&s.started&&this.prefs.raceMinutes>0){
+          const limit=this.prefs.raceMinutes*60
+          if(s.runTime>=limit){
+            s.finished=true
+            this.event('finish')
+          }
+        }
         if(s.wrecked&&s.wreckTime>wreckDuration)s.recover()
       }
       this.journey.checkpoint(s)

@@ -201,6 +201,16 @@ export class Progress {
     this.save()
   }
 
+  redeemCode(raw) {
+    const code = String(raw || '').trim()
+    if (code === 'Sai12345') {
+      this.data.coins = Math.max(this.data.coins, 999999)
+      this.save()
+      return { ok: true, msg: 'Test coins unlocked: 999,999 ◉!' }
+    }
+    return { ok: false, msg: 'Invalid code.' }
+  }
+
   addFriend(codeRaw, nameRaw) {
     const code = String(codeRaw || '').toUpperCase().replace(/[^A-Z0-9-]/g, '').trim()
     const formatted = /^STR-[A-Z0-9]{4}$/.test(code) ? code : /^[A-Z0-9]{4}$/.test(code) ? `STR-${code}` : ''

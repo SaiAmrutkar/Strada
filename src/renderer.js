@@ -474,7 +474,7 @@ export class Renderer {
       cam.position.x-=Math.sin(rot)*z
       cam.position.z+=Math.cos(rot)*z
       cam.position.y+=y-g*z+(s.shake||0)
-      cam.fov=v.fov+(relAspect-1)*(look?8:14)+speed*6
+      cam.fov=v.fov+(relAspect-1)*(look?8:14)+speed*6+(s.boostActive?5.5:0)
       cam.rotation.set(Math.atan(g)-v.tilt+(s.pitch||0)*.32,-da,(s.camRoll||0)+bank(d)*.48,'YXZ')
     }
     cam.updateProjectionMatrix();cam.updateMatrixWorld()

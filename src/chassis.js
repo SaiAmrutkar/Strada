@@ -91,11 +91,14 @@ function powertrain(s,cfg,dt){
   s.driveLoad=damp(s.driveLoad,opening,boostLag,dt)
   const shiftCut=s.shift>0?smooth(1,.77,s.shift/s.shiftLength)*smooth(.03,.59,s.shift/s.shiftLength):0
   const torque=(.735+.465*sin(clamp((load+.13)*2.522,0,Math.PI)))*cfg.boost
-  const hp=s.car.power*(s.engineMult||1)*(s.boostActive?1.22*(s.turboMult||1):1)
+  const hp=s.car.power*(s.engineMult||1)
   const power=hp*745.7*.893/s.car.weight
   const coupledSpeed=cfg.gears[max(0,s.gear-1)]/3.6
-  const demand=back?-s.driveLoad*5.31*smooth(11.9,10.43,speed):
+  const baseDemand=back?-s.driveLoad*5.31*smooth(11.9,10.43,speed):
     s.driveLoad*power*torque/coupledSpeed*(1-.83*shiftCut)*smooth(s.car.speed+2,s.car.speed-5,s.kmh)
+  // Smooth Nitro kick adds pure longitudinal force without distorting throttle or gear shift points!
+  const boostForce=s.boostActive&&!back&&!s.wrecked?4.2*(s.turboMult||1)*smooth(s.car.speed+35,s.car.speed+10,s.kmh):0
+  const demand=baseDemand+boostForce
   const drag=power/(s.car.speed/3.6)**3*speed*speed*.89+s.ride.wingDragN/s.car.weight
   const rolling=.129+.005*speed+s.ride.drag
   // A loaded steel rail or rubbed sidewall consumes power while contact
@@ -173,12 +176,13 @@ export function stepChassis(s,input,dt){
   const engUp=s.engineMult||1
   const rawGas=s.wrecked||!engineOn?0:clamp(+input.throttle||0,0,1)
   if(s.boostCharge===undefined)s.boostCharge=1
+  const drifting=abs(s.slide||0)>.08||s.hand>.2||abs(s.rearSlip||0)>.18
   const boostActive=!!(input.boost&&!s.wrecked&&engineOn&&rawGas>.05&&s.boostCharge>.02)
-  if(boostActive)s.boostCharge=max(0,s.boostCharge-dt*.24)
-  else s.boostCharge=min(1,s.boostCharge+dt*(s.drafting?.14:.065))
+  if(boostActive)s.boostCharge=max(0,s.boostCharge-dt*.22)
+  else s.boostCharge=min(1,s.boostCharge+dt*(drifting?.22:s.drafting?.14:.065))
   s.boostActive=boostActive
-  const turboKick=boostActive?1.24*(s.turboMult||1):1
-  const gas=rawGas*engModeMult*engUp*turboKick
+  // Keep throttle cleanly in [0,1] so gears 1->2->3 shift naturally under Nitro!
+  const gas=clamp(rawGas*engModeMult*engUp,0,1)
   const stop=s.wrecked ? .83:clamp(+input.brake||0,0,1)
   s.throttle=damp(s.throttle,clamp(gas,0,1),gas>s.throttle?19:31,dt)
   s.hand=damp(s.hand,hand,hand>s.hand?13:8,dt)

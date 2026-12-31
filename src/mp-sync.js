@@ -165,10 +165,10 @@ export class MultiSession {
       // Generous snap thresholds prevent rubber-banding / teleporting on mobile networks
       // with brief jitter or packet bursts at high speed.
       const hardSnap = !peer.target ||
-        peer.age > 3.5 ||
+        peer.age > 4.2 ||
         peer.life !== life ||
-        abs(peer.d - d) > 85 ||
-        abs(peer.l - l) > 9 ||
+        abs(peer.d - d) > 125 ||
+        abs(peer.l - l) > 11 ||
         paused || finished
 
       if (hardSnap) {
@@ -223,9 +223,9 @@ export class MultiSession {
         advance(p, dt)
         p.speed = prevSpeed
         advance(peer, dt)
-        const alphaState = 1 - exp(-dt * (peer.age < 0.16 ? 16 : 9))
-        const alphaPos = 1 - exp(-dt * (peer.age < 0.16 ? 10.5 : 6.5))
-        const alphaLat = 1 - exp(-dt * 13)
+        const alphaState = 1 - exp(-dt * (peer.age < 0.2 ? 11 : 6.5))
+        const alphaPos = 1 - exp(-dt * (peer.age < 0.2 ? 7.5 : 4.5))
+        const alphaLat = 1 - exp(-dt * 9.5)
         for (const key of SMOOTH_FIELDS) {
           peer[key] += (p[key] - peer[key]) * alphaState
         }

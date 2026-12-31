@@ -20,6 +20,7 @@ export const groups=[
     ['assist','Handling','Tour helps you hold a line. Sport gives the rear wheels more freedom to slide.'],
     ['gearbox','Transmission','Shift manually with paddles or let the gearbox choose.'],
     ['spoiler','Spoiler aero','Auto adjusts dynamically, Low Drag boosts top speed, High Downforce grips corners.'],
+    ['nitroMode','Nitro mode','Hold fires while holding N2O/Shift. Tap latches Nitro ON until empty or tapped again.'],
     ['engineMode','Engine mode','Eco saves smoothness, Sport balances, Race sharpens throttle and power.'],
     ['countdown','Race countdown','Show a 3 s or 5 s Forza-style live launch countdown before races.'],
     ['npcNoRepair','No NPC auto-repair','Damaged traffic cars stay wrecked instead of recovering automatically.'],

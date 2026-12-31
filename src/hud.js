@@ -3,7 +3,7 @@ import {tyreMessage} from './casing.js'
 import {touchLayout,setTouch} from './touch.js'
 import {Chart} from './chart.js'
 import {timeToRepair} from './incident.js'
-import {clamp,sections,stageAt,STAGE,LENGTH,finishName,timeStr} from './route.js'
+import {clamp,sections,stageAt,STAGE,LENGTH,finishName,timeStr,roadPoint} from './route.js'
 import {outlinedSpeed,dial,startAngle,sweep} from './instruments.js'
 import {compass} from './navigation.js'
 export {dial}
@@ -60,7 +60,12 @@ export class HUD{
         </div>
         <div id="fps" hidden></div>
       </div>
-      <div class="navigator"><canvas id="map" width="448" height="448" aria-label="Route ahead"></canvas></div>
+      <div class="navigator" id="navBox" role="button" tabindex="0" title="Toggle full 24 km track map"><canvas id="map" width="448" height="448" aria-label="Route ahead"></canvas></div>
+      <div id="fullMap" class="fullMap" hidden aria-label="Full track map">
+        <div class="fullMapHead"><strong>PASSO SERA · 24 KM</strong><button type="button" id="closeFullMap" aria-label="Close map">×</button></div>
+        <canvas id="fullMapCanvas" width="320" height="420"></canvas>
+      </div>
+      <div id="nitroFx" class="nitroFx" aria-hidden="true"></div>
       <div class="instruments">
         `+dial()+`
         <span id="gear">1</span>
@@ -87,6 +92,9 @@ export class HUD{
     this.wideCabin=matchMedia('(min-aspect-ratio:4/3)')
     this.mapFrame=hud.querySelector('.navigator')
     hud.querySelectorAll('button[data-do]').forEach(b=>b.onclick=()=>{onAction(b.dataset.do);b.blur()})
+    const toggleMap=()=>{const fm=$('fullMap');if(fm){fm.hidden=!fm.hidden;this.nextMap=0}}
+    this.mapFrame?.addEventListener('click',toggleMap)
+    $('closeFullMap')?.addEventListener('click',e=>{e.stopPropagation();const fm=$('fullMap');if(fm)fm.hidden=true})
   }
   updatePrefs(p){
     $('sound').innerHTML=icon(p.muted?'muted':'volume',20)
@@ -200,6 +208,10 @@ export class HUD{
     if(boostFill)boostFill.style.transform='scaleY('+clamp(s.boostCharge??1,0,1).toFixed(3)+')'
     const boostBtn=$('hudBoost')
     if(boostBtn)boostBtn.classList.toggle('firing',!!s.boostActive)
+    const nFx=$('nitroFx')
+    if(nFx)nFx.classList.toggle('on',!!s.boostActive)
+    const fm=$('fullMap')
+    if(fm&&!fm.hidden)this.drawFullTrackMap(s)
     const note=s.wrecked?'Recovering in '+Math.max(1,Math.ceil(timeToRepair(s)))+' s':
       tyre||(this.hot?'Brake temperature high':s.engineDamage>.27?'Engine damage':s.tyreDamage?.some(w=>w>.38)?'Wheel damage':anyDamage?'Bodywork damaged':'')
     let mask=s.ride?.burstMask||0
@@ -219,5 +231,46 @@ export class HUD{
       el.classList.toggle('severe',!!burst||s.wrecked)
       el.innerHTML=mark+'<span><b>'+note+'</b>'+(repair?'<small>'+hint+'</small>':'')+'</span>'
     }
+  }
+  drawFullTrackMap(s){
+    const c=$('fullMapCanvas')
+    if(!c)return
+    const ctx=c.getContext('2d')
+    if(!ctx)return
+    const w=c.width,h=c.height,pad=24
+    ctx.clearRect(0,0,w,h)
+    ctx.strokeStyle='#ffffff40'
+    ctx.lineWidth=4
+    ctx.lineCap='round'
+    ctx.beginPath()
+    const pts=120
+    const xs=[],zs=[]
+    let minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity
+    for(let i=0;i<=pts;i++){
+      const p=roadPoint(i/pts*LENGTH)
+      const x=p.x
+      const z=p.z
+      xs.push(x);zs.push(z)
+      if(x<minX)minX=x;if(x>maxX)maxX=x
+      if(z<minZ)minZ=z;if(z>maxZ)maxZ=z
+    }
+    const sx=(w-pad*2)/Math.max(1,maxX-minX)
+    const sz=(h-pad*2)/Math.max(1,maxZ-minZ)
+    const k=Math.min(sx,sz)
+    const ox=(w-(maxX-minX)*k)/2-minX*k
+    const oz=(h-(maxZ-minZ)*k)/2-minZ*k
+    for(let i=0;i<=pts;i++){
+      const px=xs[i]*k+ox,py=zs[i]*k+oz
+      if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py)
+    }
+    ctx.stroke()
+    const dotAt=(d,col,r)=>{
+      const idx=clamp(Math.round((d/LENGTH)*pts),0,pts)
+      const px=xs[idx]*k+ox,py=zs[idx]*k+oz
+      ctx.fillStyle=col
+      ctx.beginPath();ctx.arc(px,py,r,0,Math.PI*2);ctx.fill()
+    }
+    if(s.traffic)for(const t of s.traffic)if(t.active)dotAt(t.d,t.sign>0?'#6ee7f7':'#ffffff88',3.5)
+    dotAt(s.d,'#ffcf66',6)
   }
 }

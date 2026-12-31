@@ -35,6 +35,7 @@ const labels={
   sky:['Journey','Afternoon','Sunset'],weather:weatherNames,
   camera:['Chase','Wide','Hood','Bumper','Cockpit'],
   spoiler:SPOILER_MODES,
+  nitroMode:['Hold','Tap'],
   engineMode:ENGINE_MODES,
   countdown:['Off','3 sec','5 sec'],
   track:tracks,assist:['Tour','Sport'],gearbox:['Automatic','Paddles'],rival:['Auto','Pace car','Off']
@@ -259,7 +260,7 @@ export class Menu {
         '<p class="driveNote">Built for up to 32 simultaneous drivers on Passo Sera. Thanks for playing!</p>'+
         row('back','Back','left')+
         '</div>'
-      footer=backHint
+      footer=''
     }
     if(this.page==='friends'){
       const prog=this.app.progress.data
@@ -281,7 +282,7 @@ export class Menu {
         '<div class="kicker">My Friends ('+prog.friends.length+')</div><div class="dataRows">'+listHtml+'</div>'+
         row('leaderboard','Friends Leaderboard','chequers')+
         row('back','Back','left')+'</div>'
-      footer=backHint
+      footer=''
     }
     if(this.page==='leaderboard'){
       const tab=this.boardTab||'global'
@@ -304,7 +305,7 @@ export class Menu {
       body='<div class="stack lobbyBody">'+tabs+'<div class="dataRows">'+rows+'</div>'+
         '<p class="driveNote">Complete a Time Trial (0→24 km) to climb the board automatically.</p>'+
         row('back','Back','left')+'</div>'
-      footer=backHint
+      footer=''
     }
     if(this.page==='profile'){
       const prog=this.app.progress.data
@@ -332,12 +333,15 @@ export class Menu {
         '<input id="plateInput" class="mpInput" maxlength="8" placeholder="STRADA" value="'+prog.plate+'">'+
         row('save-plate','Save Plate','check')+
         adjust('interior-trim','Interior Trim',INTERIOR_TRIMS[prog.interior])+
-        '<div class="kicker">Daily Challenges</div><div class="dataRows">'+dailyHtml+'</div>'+
+        '<label for="redeemInput" class="driveTag">Redeem Code</label>'+
+        '<input id="redeemInput" class="mpInput" maxlength="20" placeholder="Enter code">'+
+        row('redeem-code','Redeem Code','duoKey')+
+        '<div class="kicker">Daily Challenges</div><div class="dataRows dailyRows">'+dailyHtml+'</div>'+
         '<div class="kicker">Funny Achievements ('+prog.badges.length+'/'+ACHIEVEMENTS.length+')</div><div class="dataRows">'+badges+'</div>'+
         '<div class="kicker">Best Time Trial Runs</div><div class="dataRows">'+timesHtml+'</div>'+
-        '<div class="kicker">Global Time Trial Leaderboard</div><div class="dataRows">'+globalHtml+'</div>'+
+        row('leaderboard','Open Global &amp; Friends Leaderboard','chequers')+
         row('back','Back','left')+'</div>'
-      footer=backHint
+      footer=''
     }
     if(this.page==='duoFinish'||this.page==='exitPair'){
       const done=this.page==='duoFinish'
@@ -381,7 +385,7 @@ export class Menu {
         const cost=lv<5?UPGRADE_COSTS[lv+1]+' ◉':'MAX'
         return row('buy-'+sec.key,sec.label+' · '+pips(lv),sec.icon,cost)
       }).join('')
-      body='<div class="stack"><div class="kicker">Coins: '+prog.data.coins+' ◉ &nbsp; / &nbsp; Plate: '+prog.data.plate+'</div><div class="subhead">'+car.name+'</div><div class="detail">'+car.type+'</div>'+
+      body='<div class="stack"><div class="garageCoinBar"><span>STRADA COINS</span><strong>'+prog.data.coins+' ◉</strong></div><div class="kicker">Plate: '+prog.data.plate+'</div><div class="subhead">'+car.name+'</div><div class="detail">'+car.type+'</div>'+
        stats([['Power',Math.round(car.power*prog.engineMult(s.carId))+' hp'],['Grip',Math.round(prog.tyreMult(s.carId)*100)+'%'],['Brakes',Math.round(prog.brakeMult(s.carId)*100)+'%'],['Spoiler',SPOILER_MODES[p.spoiler||0]],['Top speed',Math.round(car.speed*prog.engineMult(s.carId)*(p.imperial?.621371:1))+(p.imperial?' mph':' km/h')]])+
        '<div class="kicker">Performance Tuning (Each Section Lv 0–5)</div>'+upgradeRows+
        '<div class="kicker">'+colours[paint][0]+'</div><div class="swatches">'+colours.map(([label,hex],i)=>'<button data-action="paint-'+i+'" aria-label="'+label+'" title="'+label+'" class="swatch '+(i===paint?'on':'')+'" style="--color:'+hex+'"></button>').join('')+'</div>'+
@@ -418,10 +422,15 @@ export class Menu {
       footer=backHint
     }
     if(this.page==='race'){
-      body='<div class="stack"><div class="kicker">Passo Sera &nbsp; / &nbsp; '+km(24)+'</div><div class="subhead">Six cars to '+finishName+'</div>'+
-        '<div class="detail">Start on throttle. The first car across the line wins. Watch for wet braking zones and slower cars in the tunnels.</div>'+
-        raceTable(s,p)+row('raceNow','Start race','chequers')+adjust('set-difficulty','Difficulty',difficultyNames[p.difficulty])+row('back','Back','left')+'</div>'
-      footer=backHint
+      const tModes=[0,2,4,5,10]
+      const tLabel=p.raceMinutes>0?p.raceMinutes+' min (Distance Rush)':'24 km (Finish First)'
+      body='<div class="stack"><div class="kicker">Passo Sera &nbsp; / &nbsp; '+(p.raceMinutes>0?p.raceMinutes+' MIN':km(24))+'</div><div class="subhead">Six cars to '+finishName+'</div>'+
+        '<div class="detail">'+(p.raceMinutes>0?'Cover the greatest distance before time runs out!':'Start on throttle. The first car across the line wins.')+' Watch for wet braking zones and slower cars in the tunnels.</div>'+
+        raceTable(s,p)+row('raceNow','Start race','chequers')+
+        adjust('set-difficulty','Difficulty',difficultyNames[p.difficulty])+
+        adjust('set-raceMinutes','Race format',tLabel)+
+        row('back','Back','left')+'</div>'
+      footer=''
     }
     if(this.page==='standings'){
       body='<div class="stack"><div class="kicker">'+difficultyNames[s.race.difficulty]+' &nbsp; / &nbsp; '+km(24)+'</div><div class="subhead">'+(s.finished?raceResult(s):timeStr(s.timing))+'</div>'+
@@ -552,7 +561,24 @@ export class Menu {
     }
     if(name==='interior-trim'){
       app.progress.setInterior(app.progress.data.interior+step)
+      app.applyPrefs()
       app.audio.cue('tap')
+      this.build()
+      return
+    }
+    if(name==='redeem-code'){
+      const val=document.getElementById('redeemInput')?.value||''
+      const res=app.progress.redeemCode(val)
+      app.hud.toast(res.msg,3)
+      if(res.ok)app.audio.cue('confirm')
+      this.build()
+      return
+    }
+    if(name==='set-raceMinutes'){
+      const tModes=[0,2,4,5,10]
+      const cur=Math.max(0,tModes.indexOf(p.raceMinutes||0))
+      p.raceMinutes=tModes[(cur+step+tModes.length)%tModes.length]
+      app.save()
       this.build()
       return
     }
@@ -635,6 +661,13 @@ export class Menu {
       return
     }
     if(name==='lobby'&&(event||s.pair||s.mp||!app.duo.online))return
+    if(name==='garage'&&this.page==='mpHub'){
+      if(s.mp){app.mp.leaveSession(false)}
+      if(s.pair){app.duo.disconnect()}
+      if(s.competing||s.racing){s.mode='drive';s.started=false;s.finished=false}
+      this.go('garage',s.carId)
+      return
+    }
     if((s.pair||s.mp)&&['set-traffic','set-sky','set-weather','set-cinematic','set-rival','garage','route','race','trial','restart','restartNow'].includes(name))return
     if(name==='select'){
       if(this.items[this.index])this.act(this.items[this.index].dataset.action,step)

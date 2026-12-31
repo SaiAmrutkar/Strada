@@ -788,3 +788,92 @@
 /* Compact Garage layout so all 6 performance tuning sections fit cleanly */
 #overlay.garage .dataRows div { padding-block: 3px; }
 #overlay.garage .row { min-height: 36px; }
+.garageCoinBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 12px;
+  margin-bottom: 6px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #ffb51226, #0a1118d4);
+  border-left: 3px solid #ffb512;
+  font-size: 11px;
+  letter-spacing: .12em;
+  color: #dce8f2;
+}
+.garageCoinBar strong { font-size: 15px; color: #ffcf66; letter-spacing: .04em; font-variant-numeric: tabular-nums; }
+
+/* Remove jarring solid yellow focus highlight — preserve OG Strada dark glass + crisp amber/red press feedback */
+button:focus-visible { outline: 1px solid #ffcf6688; outline-offset: 2px; }
+#overlay.mpHub .homeNav .row:is(.selected, :focus-visible, :hover) {
+  background: linear-gradient(90deg, transparent 0%, #1a2735d9 26%, #243546f0 100%);
+  color: #ffffff;
+  border-right: 3px solid #ffb512;
+  transform: translateX(-4px);
+  text-shadow: 0 1px 6px #000c;
+}
+#overlay.mpHub .homeNav .row:active {
+  background: linear-gradient(90deg, #c93b24cc 0%, #ffb512e8 100%);
+  color: #131512;
+}
+#overlay .row:active {
+  background: linear-gradient(90deg, #d9462f55, #ffb51244) !important;
+  box-shadow: inset 2px 0 #ff6a45;
+}
+
+/* Spacious Daily Challenges cards */
+.dailyRows div {
+  padding: 10px 10px !important;
+  margin-bottom: 8px;
+  border-radius: 4px;
+  background: #0d161fb8;
+  border-left: 2px solid #ffb51288;
+}
+
+/* Nitro ignition speed-edge glow (zero WebGL cost) */
+.nitroFx {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 4;
+  background:
+    radial-gradient(ellipse at center, transparent 48%, #38d6ff30 82%, #ffb51255 100%);
+  transition: opacity .16s ease;
+}
+.nitroFx.on { opacity: 1; }
+
+/* Full-track 24 km interactive map overlay (works in first-person cockpit too!) */
+.navigator { pointer-events: auto !important; cursor: pointer; }
+.fullMap {
+  position: fixed;
+  left: max(18px, env(safe-area-inset-left, 18px));
+  top: 50%;
+  transform: translateY(-50%);
+  width: min(290px, 78vw);
+  background: #070d14e8;
+  border: 1px solid #d7e8f733;
+  border-left: 2px solid #ffb512;
+  border-radius: 6px;
+  backdrop-filter: blur(8px);
+  padding: 10px;
+  z-index: 15;
+  pointer-events: auto;
+  box-shadow: 0 12px 32px #000b;
+}
+.fullMapHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  letter-spacing: .16em;
+  color: #ffcf66;
+  margin-bottom: 6px;
+}
+.fullMapHead button {
+  font-size: 18px;
+  line-height: 1;
+  color: #e6ecf0;
+  padding: 0 4px;
+}
+#fullMapCanvas { width: 100%; height: auto; display: block; }
