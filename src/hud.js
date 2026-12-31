@@ -72,10 +72,9 @@ export class HUD{
       <strong id="duoCount" hidden aria-live="polite"></strong>
       <div id="mpTags" hidden aria-hidden="true"></div>
       <button id="mpBar" data-do="multiplayer" hidden aria-label="Multiplayer menu"></button>
-      <div id="hudActions" class="hudActions" aria-label="Car controls">
-        <button id="hudRepair" class="hudPill" data-do="recover" title="Repair car · R">REPAIR</button>
-        <button id="hudSpoiler" class="hudPill" data-do="spoiler" title="Toggle spoiler · J">WING: AUTO</button>
-        <button id="hudBoost" class="hudPill boost" type="button" title="Hold Shift for Nitro Boost"><i id="boostFill"></i><span>NITRO</span></button>
+      <div id="hudActions" class="hudActions" aria-label="Active aero and boost">
+        <button id="hudSpoiler" class="hudOrb" data-do="spoiler" aria-label="Toggle rear wing mode" title="Rear Wing · J">`+icon('wing',20)+`<small id="wingLbl">AUTO</small></button>
+        <button id="hudBoost" class="hudOrb boost" type="button" aria-label="Hold for Nitro Boost" title="Nitro Boost · Shift"><i id="boostFill"></i>`+icon('nitro',20)+`<small>N2O</small></button>
       </div>
       <button class="signal" id="signal" aria-live="polite" data-do="recover" hidden disabled></button>
       `+touchLayout()
@@ -95,8 +94,9 @@ export class HUD{
     $('units').textContent=p.imperial?'mph':'km/h'
     $('fps').hidden=!p.fps
     $('paddles').hidden=!p.gearbox
-    const wing=$('hudSpoiler')
-    if(wing)wing.textContent='WING: '+['AUTO','LOW','HIGH'][p.spoiler||0]
+    const wingLbl=$('wingLbl'),wingBtn=$('hudSpoiler')
+    if(wingLbl)wingLbl.textContent=['AUTO','LOW','HIGH'][p.spoiler||0]
+    if(wingBtn)wingBtn.classList.toggle('high',(p.spoiler||0)===2)
     setTouch(this.root,p)
     this.imperial=p.imperial
     this.compact=p.layout===1
@@ -196,10 +196,8 @@ export class HUD{
     const mechanical=!!(tyre||s.engineDamage>.27||s.tyreDamage?.some(w=>w>.38)||anyDamage)
     const touch=this.isTouch.matches
     const repair=!!(s.wrecked||tyre||mechanical)
-    const repBtn=$('hudRepair')
-    if(repBtn)repBtn.classList.toggle('alert',anyDamage)
     const boostFill=$('boostFill')
-    if(boostFill)boostFill.style.transform='scaleX('+clamp(s.boostCharge??1,0,1).toFixed(3)+')'
+    if(boostFill)boostFill.style.transform='scaleY('+clamp(s.boostCharge??1,0,1).toFixed(3)+')'
     const boostBtn=$('hudBoost')
     if(boostBtn)boostBtn.classList.toggle('firing',!!s.boostActive)
     const note=s.wrecked?'Recovering in '+Math.max(1,Math.ceil(timeToRepair(s)))+' s':

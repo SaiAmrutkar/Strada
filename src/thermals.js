@@ -120,12 +120,16 @@ export function stepAero(s,dt){
   const ride=s.ride,height=altitude(s.d)
   ride.ambientC=ambient(s,height,s.lamps)
   if(s.carId!==0)return
-  const cruise=smooth(16,40,s.vel)
-  const pressure=smooth(.55,.95,s.brake)*smooth(19,33,s.vel)
+  const autoCruise=smooth(16,40,s.vel)
+  const autoPressure=smooth(.55,.95,s.brake)*smooth(19,33,s.vel)
+  const mode=s.spoilerMode||0
+  // Actual physical rear wing response follows the player's spoiler mode choice
+  const cruise=mode===1?.06:mode===2?1:autoCruise
+  const pressure=mode===1?0:mode===2?.88:autoPressure
   const stroke=ride.wingStroke,attack=ride.wingAttack
   const travel=Number.isFinite(ride.wingTravel)?clamp(ride.wingTravel,0,1):1
-  ride.wingStroke=mix(stroke,cruise,1-exp(-dt*(cruise>stroke?4.7:2.9)))
-  ride.wingAttack=mix(attack,pressure,1-exp(-dt*(pressure>attack?11:5)))
+  ride.wingStroke=mix(stroke,cruise,1-exp(-dt*(cruise>stroke?5.6:3.8)))
+  ride.wingAttack=mix(attack,pressure,1-exp(-dt*(pressure>attack?9.5:6.2)))
   if(ride.wingStroke<1e-5)ride.wingStroke=0
   if(ride.wingAttack<1e-5)ride.wingAttack=0
   ride.wingBrake=ride.wingStroke*ride.wingAttack
@@ -134,8 +138,8 @@ export function stepAero(s,dt){
   const density=1.225*(288.15/(ride.ambientC+273.15))*(1-.000118*height)
   const pressurePa=.5*density*max(0,s.vel)**2
   const blade=ride.wingStroke*travel,brake=ride.wingBrake*travel
-  const spoilerBoost=s.spoilerMode===1?.45:s.spoilerMode===2?1.65:1
+  const spoilerBoost=mode===1?.45:mode===2?1.65:1
   const aeroUp=s.aeroMult||1
   ride.wingDownN=pressurePa*(.128*blade+.308*brake)*spoilerBoost*aeroUp
-  ride.wingDragN=pressurePa*(.018*blade+.051*brake+.049*brake*brake)*(s.spoilerMode===1?.6:s.spoilerMode===2?1.28:1)
+  ride.wingDragN=pressurePa*(.018*blade+.051*brake+.049*brake*brake)*(mode===1?.6:mode===2?1.28:1)
 }

@@ -16,6 +16,8 @@ import {lineup,colours,paint} from './motor.js'
 import {clamp,tunnelShade,sections} from './route.js'
 import {Input, DEFAULT_KEYBINDS} from './input.js'
 import {Progress, SPOILER_MODES, ENGINE_MODES} from './progress.js'
+import {stepAero} from './thermals.js'
+import {updateTraffic} from './traffic.js'
 import {HUD} from './hud.js'
 import {Menu} from './menu.js'
 import {Duo} from './duo.js'
@@ -507,6 +509,32 @@ export class Strada {
     const parked=!s.pair&&!s.mp&&!s.time&&!s.started&&!s.autopilot&&s.rain<.01&&
       !input.brake&&!input.hand&&!input.throttle&&!input.turn
     const still=!!this.menu.page||parked||this.duo.locked
+    if(this.menu.page==='mpHub'&&!this.reducedMotion.matches&&this.menu.orbit){
+      const t=now*.00028
+      this.menu.orbit.azimuth=.58+Math.sin(t)*.36
+      this.menu.orbit.pitch=.145+Math.sin(t*.7)*.025
+      if(!s.pair&&!s.mp&&s.trafficEnabled){
+        s.time+=clamp(seconds,0,.05)
+        updateTraffic(s,clamp(seconds,0,.05))
+      }
+      this.dirty=true
+    }
+    if((this.menu.page==='garage'||this.menu.page==='workshop')&&this.menu.targetOrbit&&this.menu.orbit){
+      const o=this.menu.orbit,to=this.menu.targetOrbit,k=1-Math.exp(-clamp(seconds,0,.1)*6.5)
+      let done=true
+      for(const key of ['azimuth','pitch','radius','height','fov','shift']){
+        const diff=to[key]-o[key]
+        if(Math.abs(diff)>.003){o[key]+=diff*k;done=false}
+        else o[key]=to[key]
+      }
+      this.dirty=true
+      if(done)this.menu.targetOrbit=null
+    }
+    if(s.carId===0){
+      const prevStroke=s.ride?.wingStroke||0,prevAttack=s.ride?.wingAttack||0
+      stepAero(s,clamp(seconds,0,.05))
+      if(Math.abs((s.ride?.wingStroke||0)-prevStroke)>.002||Math.abs((s.ride?.wingAttack||0)-prevAttack)>.002)this.dirty=true
+    }
     if(this.still!==still){
       this.still=still
       this.dirty=true

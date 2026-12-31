@@ -33,6 +33,8 @@ const paths={
   road:'<path d="M3 21 9 3m6 0 6 18m-9-1v-5m0-4V8m0-3V3"/>',
   steer:'<circle cx="12" cy="12" r="9.5"/><path d="M3 10q9-2 18 0M3 11q8 1 8 10m2 0q1-9 8-10"/><circle cx="12" cy="12" r="1"/>',
   brake:'<path d="M7 3q-10 9 0 18M17 3q10 9 0 18M12 8v5m0 3v.1"/><circle cx="12" cy="12" r="7"/>',
+  wing:'<path d="M3 9c4-2 14-2 18 0l-1 3H4L3 9ZM7 12v6m10-6v6M5 18h14"/>',
+  nitro:'<path d="M13 2 5 13h6l-1 9 9-12h-6l1-8Z"/>',
 }
 export const icon=(name,size=22)=>'<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths[name]+'</svg>'
 export const brand='<div class="brand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 278 32" role="img" aria-label="Strada" fill="currentColor"><g transform="translate(9.8 0) skewX(-17)" fill-rule="evenodd"><path d="M1 32v-6.7h26c2.6 0 3.9-1 3.9-3.1 0-1.6-.9-2.7-3.5-2.7H11.2C4 19.5.8 16.3.8 10.1.8 3.4 4.7 0 12.5 0H39v6.75H13.4c-2.8 0-4.1.9-4.1 3.05 0 1.8 1.2 2.8 3.7 2.8h16.2c7.1 0 10.2 3.3 10.2 9.3 0 6.7-4.1 10.1-11.8 10.1ZM43 0h40v7H67.4v25h-8.8V7H43ZM88 32V0h28c8.3 0 12.2 3.3 12.2 10.7 0 6.2-3 9.5-9 10.5l10.1 10.8h-11.1l-9.7-11H99v-6.6h16c3.1 0 4.6-.9 4.6-3.8 0-2.8-1.4-3.8-4.6-3.8H96.6V32ZM180 0h23.2c11.8 0 18.1 4.9 18.1 16s-6.3 16-18.1 16H180Zm8.7 6.9v18.2h14c6.8 0 9.9-2.6 9.9-9.1s-3.1-9.1-9.9-9.1Z"/><path transform="translate(130 0)" d="M0 32 19 0h9l19 32h-9.8L23.5 8.2l-6.6 11.6h11.3l3.8 6.6H13.1L9.8 32Z"/><path transform="translate(221 0)" d="M0 32 19 0h9l19 32h-9.8L23.5 8.2l-6.6 11.6h11.3l3.8 6.6H13.1L9.8 32Z"/></g></svg></div>'

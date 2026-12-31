@@ -14,6 +14,15 @@ import {weatherNames} from './climate.js'
 import {tracks} from './audio.js'
 import {prettyKey, DEFAULT_KEYBINDS} from './input.js'
 import {ACHIEVEMENTS, DAILY_CHALLENGES, INTERIOR_TRIMS, SPOILER_MODES, ENGINE_MODES, UPGRADE_COSTS, UPGRADE_SECTIONS} from './progress.js'
+const PART_ORBITS = {
+  full:       { azimuth: .759, pitch: .205, radius: 7.78, height: .66, fov: 37, shift: .193, garage: true },
+  engine:     { azimuth: .45,  pitch: .28,  radius: 4.6,  height: .76, fov: 36, shift: .20,  garage: true },
+  aero:       { azimuth: -.24, pitch: .22,  radius: 4.5,  height: .88, fov: 36, shift: .20,  garage: true },
+  tyres:      { azimuth: 1.15, pitch: .10,  radius: 4.3,  height: .38, fov: 35, shift: .20,  garage: true },
+  brakes:     { azimuth: 1.50, pitch: .08,  radius: 3.7,  height: .35, fov: 34, shift: .20,  garage: true },
+  suspension: { azimuth: 1.56, pitch: .04,  radius: 6.4,  height: .38, fov: 35, shift: .20,  garage: true },
+  turbo:      { azimuth: .08,  pitch: .10,  radius: 4.2,  height: .44, fov: 36, shift: .20,  garage: true },
+}
 const $=id=>document.getElementById(id)
 const row=(id,label,pic,right='')=>'<button class="row" data-action="'+id+'">'+(pic?.startsWith('#')?'<span class="ordinal">'+pic.slice(1)+'</span>':pic?icon(pic):'')+'<span>'+label+'</span>'+(right?'<span class="end">'+right+'</span>':'')+'</button>'
 const adjust=(id,label,right,pic)=>row(id,label,pic,icon('left',14)+right+icon('arrow',14))
@@ -152,8 +161,10 @@ export class Menu {
       this.photoIndex=this.app.prefs.camera===4?interiorFirst:0
       this.orbit=photoView(this.photoIndex,this.app.state.carId)
     }else if(page==='garage'||page==='workshop'){
-      if(!this.orbit?.garage)this.orbit={azimuth:.759,pitch:.205,radius:7.78,height:.66,fov:37,shift:.193,garage:true}
+      this.targetOrbit=null
+      if(!this.orbit?.garage)this.orbit={...PART_ORBITS.full}
     }else if(page==='mpHub'){
+      this.targetOrbit=null
       this.orbit={azimuth:.62,pitch:.16,radius:5.4,height:.82,fov:44,shift:-.22}
     }else if(page==='finish'){
       this.orbit={azimuth:-.412,pitch:.176,radius:5.72,height:1.04,fov:46,shift:.186,finish:true}
@@ -237,7 +248,7 @@ export class Menu {
     }
     if(this.page==='mpHub'||this.page==='mpQuick'||this.page==='mpPrivate'||this.page==='mpLobby'){
       body=this.app.mp.markup(this.page,adjust)
-      footer=hints(['back','Back','Esc'])
+      footer=this.page==='mpHub'?'':hints(['back','Back','Esc'])
     }
     if(this.page==='credits'){
       body='<div class="stack lobbyBody">'+
@@ -506,7 +517,10 @@ export class Menu {
     if(this.page==='photo'&&(code==='KeyF'||code==='KeyG')){
       this.act(code==='KeyF'?'aperture':'focus');return
     }
-    if(code==='KeyC'&&['photo','garage','workshop'].includes(this.page)){this.act('front');return}
+    if(code==='KeyC'&&['photo','garage','workshop'].includes(this.page)){
+      this.targetOrbit=null
+      this.act('front');return
+    }
     if(code==='KeyW'&&this.page==='pause'){this.act('resume');return}
     if(code==='ArrowDown'||code==='KeyS')this.move(1)
     if(code==='ArrowUp'||code==='KeyW')this.move(-1)
@@ -544,9 +558,14 @@ export class Menu {
     }
     if(name.startsWith('buy-')){
       const kind=name.slice(4)
+      if(PART_ORBITS[kind])this.targetOrbit={...PART_ORBITS[kind]}
       const res=app.progress.buyUpgrade(s.carId,kind,(m,t)=>app.hud.toast(m,t))
       if(!res.ok)app.hud.toast(res.error,2)
-      else{app.applyPrefs();app.hud.toast('Upgraded '+kind+' to Lv '+res.level+'!',2)}
+      else{
+        app.applyPrefs()
+        if(kind==='aero'){app.prefs.spoiler=2;app.applyPrefs()}
+        app.hud.toast('Upgraded '+kind+' to Lv '+res.level+'!',2)
+      }
       this.build()
       return
     }

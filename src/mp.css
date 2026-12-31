@@ -334,91 +334,133 @@
   display: none;
 }
 
-/* Racing-style Title / Home Screen: hero car on the left, clean menu on the right */
+/* Racing-style Title / Home Screen: hero car on the left, clean OG Strada editorial rail on the right */
 #overlay.mpHub {
-  background: linear-gradient(90deg, transparent 0%, transparent 40%, #050a108f 68%, #04080ee8 100%);
+  background: linear-gradient(90deg, transparent 0%, transparent 38%, #04080e5c 64%, #04080ed9 100%);
   display: flex;
   flex-direction: column;
   align-items: flex-end;
   justify-content: center;
   text-align: right;
-  padding-right: clamp(24px, 6vw, 96px);
+  padding: 68px clamp(20px, 5vw, 76px) 28px 0;
   box-sizing: border-box;
 }
-#overlay.mpHub:before {
-  display: none;
-}
+#overlay.mpHub:before { display: none; }
 #overlay.mpHub .panel {
-  width: min(88vw, 380px);
-  padding: 24px 0;
+  width: min(86vw, 340px);
+  height: auto !important;
+  min-height: 0;
+  max-height: calc(100vh - 84px);
+  margin: 0;
+  padding: 0;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
   text-align: right;
+  overflow: visible;
 }
 #overlay.mpHub .brand {
   display: flex;
   justify-content: flex-end;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
   filter: drop-shadow(0 6px 24px #000b);
 }
-#overlay.mpHub .panel h1 {
-  display: none;
-}
+#overlay.mpHub .panel h1 { display: none; }
 #overlay.mpHub .homeSubtitle {
-  margin: 0 0 24px;
-  font-size: clamp(12px, 1.4vh, 15px);
-  letter-spacing: .16em;
+  width: 100%;
+  text-align: right;
+  margin: 0 0 18px;
+  font-size: 11px;
+  letter-spacing: .32em;
   text-transform: uppercase;
-  color: #e8eef4d8;
+  color: #f4f2ece0;
   text-shadow: 0 2px 10px #000c;
 }
-#overlay.mpHub .homeTitleBody {
-  width: 100%;
-  margin-top: 0;
-  overflow: visible;
-}
+#overlay.mpHub .homeTitleBody { width: 100%; margin-top: 0; overflow: visible; }
 #overlay.mpHub .homeNav {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   width: 100%;
 }
 #overlay.mpHub .homeNav .row {
   justify-content: flex-end;
   text-align: right;
-  border-radius: 6px;
-  min-height: 46px;
-  padding: 0 22px;
-  background: linear-gradient(90deg, #0b131cb0 0%, #111c28d9 100%);
-  border: 1px solid #d7e8f730;
-  border-right: 3px solid #ffbe3866;
-  backdrop-filter: blur(8px);
-  letter-spacing: .04em;
+  border-radius: 3px;
+  min-height: 42px;
+  padding: 0 18px;
+  background: linear-gradient(90deg, transparent 0%, #091018b8 28%, #0e1722e0 100%);
+  border: 0;
+  border-right: 2px solid #ffffff38;
+  letter-spacing: .09em;
   text-transform: uppercase;
-  font-size: clamp(13px, 1.5vh, 15px);
+  font-size: 13px;
   font-weight: 560;
-  text-shadow: 0 1px 4px #000a;
-  box-shadow: 0 6px 18px #02060a4d;
-  transition: transform .14s ease, background .16s ease, color .16s ease, border-color .16s ease, box-shadow .16s ease;
+  text-shadow: 0 1px 4px #000c;
+  transition: transform .14s ease, background .16s ease, color .16s ease, border-color .16s ease;
 }
 #overlay.mpHub .homeNav .row.entry:not(.selected) {
-  background: linear-gradient(90deg, #ffb428e6 0%, #ffd063f2 100%);
+  background: linear-gradient(90deg, #ffae19e8 0%, #ffd063f2 100%);
   color: #131512;
-  border-color: #ffcf66;
-  border-right-color: #fff3c4;
+  border-right: 3px solid #fff5cf;
   font-weight: 700;
   text-shadow: none;
-  box-shadow: 0 8px 24px #ffbe3838;
+  box-shadow: 0 8px 26px #ffb51238;
 }
 #overlay.mpHub .homeNav .row:is(.selected, :focus-visible, :hover) {
-  background: linear-gradient(90deg, #ffb428 0%, #ffd063 100%);
+  background: linear-gradient(90deg, #ffae19 0%, #ffd063 100%);
   color: #131512;
-  border-color: #ffcf66;
-  border-right-color: #fff3c4;
-  transform: translateX(-4px);
+  border-right: 3px solid #fff5cf;
+  transform: translateX(-5px);
   text-shadow: none;
-  box-shadow: 0 8px 24px #ffbe3844;
+}
+.homeSubRail {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+  gap: 14px;
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid #ffffff24;
+  width: 100%;
+  white-space: nowrap;
+}
+.homeSubRail button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: #e6ecf0d6;
+  text-shadow: 0 1px 4px #000c;
+  transition: color .14s ease;
+}
+.homeSubRail button:hover { color: #ffcf66; }
+@media (max-height: 500px) {
+  #overlay.mpHub {
+    padding: 52px clamp(16px, 4vw, 36px) 14px 0;
+  }
+  #overlay.mpHub .panel {
+    width: min(62vw, 390px);
+    max-height: calc(100vh - 60px);
+  }
+  #overlay.mpHub .brand svg { height: 22px; width: auto; }
+  #overlay.mpHub .homeSubtitle { margin: 0 0 10px; font-size: 9.5px; }
+  #overlay.mpHub .homeNav {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  #overlay.mpHub .homeNav .row.entry { grid-column: 1 / -1; }
+  #overlay.mpHub .homeNav .row {
+    min-height: 36px;
+    padding: 0 12px;
+    font-size: 11.5px;
+    justify-content: center;
+    text-align: center;
+  }
+  .homeSubRail { margin-top: 10px; padding-top: 8px; gap: 12px; }
 }
 #overlay.mpHub .homePassInput {
   text-align: right;
@@ -426,9 +468,8 @@
   background: #070d14d9;
   border-color: #d7e8f742;
 }
-#overlay.mpHub .breadcrumb {
-  display: none;
-}
+#overlay.mpHub .breadcrumb { display: none; }
+#overlay.mpHub .hints { display: none; }
 
 /* Live side roster tab inside the Multiplayer Lobby */
 .mpSideRoster {
@@ -559,16 +600,19 @@
   }
 }
 
-/* Commercial lobby top HUD bar (Free Fire / BGMI inspired) */
+/* Commercial lobby top hairline bar — matches OG Strada glass & amber aesthetic */
 .hubTopBar {
   position: fixed;
-  top: max(14px, env(safe-area-inset-top, 14px));
-  left: max(18px, env(safe-area-inset-left, 18px));
-  right: max(18px, env(safe-area-inset-right, 18px));
+  top: 0;
+  left: 0;
+  right: 0;
+  padding: max(12px, env(safe-area-inset-top, 12px)) max(18px, env(safe-area-inset-right, 18px)) 10px max(18px, env(safe-area-inset-left, 18px));
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  background: linear-gradient(180deg, #050a10cc 0%, #050a1000 100%);
+  border-bottom: 1px solid #ffffff12;
   z-index: 12;
   pointer-events: none;
 }
@@ -577,121 +621,170 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 6px 14px 6px 6px;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #0b131ce6, #142230d4);
-  border: 1px solid #ffbe3866;
-  backdrop-filter: blur(8px);
-  box-shadow: 0 6px 18px #0006;
+  padding: 4px 10px 4px 4px;
+  border-radius: 4px;
+  background: #080e1488;
+  border-left: 2px solid #ffb512;
   text-align: left;
+  transition: background .14s ease;
 }
+.hubProfileChip:hover { background: #101924b8; }
 .hubAvatar {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
+  width: 30px;
+  height: 30px;
+  border-radius: 3px;
   display: grid;
   place-items: center;
-  background: linear-gradient(135deg, #ffb428, #ffd670);
+  background: linear-gradient(145deg, #ffb512, #ffcf66);
   color: #131512;
   font-weight: 800;
-  font-size: 15px;
+  font-size: 14px;
 }
 .hubMeta { display: grid; gap: 2px; line-height: 1.1; }
-.hubMeta strong { font-size: 13px; letter-spacing: .04em; color: #f6f8fa; }
-.hubMeta small { display: flex; align-items: center; gap: 6px; font-size: 10px; letter-spacing: .08em; color: #ffcf66; }
-.hubXp { display: inline-block; width: 58px; height: 5px; border-radius: 999px; background: #ffffff26; overflow: hidden; }
-.hubXp b { display: block; height: 100%; background: linear-gradient(90deg, #ffb428, #ffe28a); }
-.hubTopRight { display: flex; align-items: center; gap: 8px; }
-.hubCoinPill,
+.hubMeta strong { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #f6f8fa; }
+.hubMeta small { display: flex; align-items: center; gap: 7px; font-size: 10px; letter-spacing: .1em; color: #ffcf66; }
+.hubMeta small b { font-weight: 600; color: #f4f2ec; }
+.hubXp { display: inline-block; width: 48px; height: 3px; border-radius: 2px; background: #ffffff2a; overflow: hidden; }
+.hubXp b { display: block; height: 100%; background: #ffb512; }
+.hubTopRight { display: flex; align-items: center; gap: 6px; }
 .hubOnlinePill {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 7px 12px;
-  border-radius: 999px;
-  background: #0b131ce0;
-  border: 1px solid #d7e8f733;
-  backdrop-filter: blur(8px);
-  font-size: 12px;
-  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 3px;
+  background: #080e1488;
+  border: 1px solid #ffffff1c;
+  font-size: 11px;
+  letter-spacing: .06em;
+  text-transform: uppercase;
   font-variant-numeric: tabular-nums;
-  color: #ffcf66;
+  color: #dce8f2;
 }
-.hubOnlinePill { color: #dce8f2; }
 .hubIconBtn {
-  width: 36px;
-  height: 36px;
+  width: 32px;
+  height: 32px;
   display: grid;
   place-items: center;
-  border-radius: 50%;
-  background: #0b131ce0;
-  border: 1px solid #d7e8f738;
-  backdrop-filter: blur(8px);
+  border-radius: 3px;
+  background: #080e1488;
+  border: 1px solid #ffffff22;
   color: #f4f7fa;
-  transition: border-color .15s ease, color .15s ease, transform .14s ease;
+  transition: border-color .14s ease, color .14s ease, background .14s ease;
 }
-.hubIconBtn:hover { border-color: #ffbe38; color: #ffcf66; transform: translateY(-1px); }
+.hubIconBtn:hover { border-color: #ffb512; color: #ffcf66; background: #101a24cc; }
 @media (max-width: 720px) {
   .hubOnlinePill { display: none; }
-  .hubTopBar { gap: 6px; }
-  .hubIconBtn { width: 32px; height: 32px; }
+  .hubTopBar { gap: 6px; padding-inline: max(12px, env(safe-area-inset-left, 12px)); }
 }
 
-/* On-screen driving action pills: Repair, Spoiler & Nitro Boost */
+/* OG Strada beveled glass Wing & Nitro buttons — zero overlap with steering, pedals, dial or #mpBar */
 .hudActions {
   position: fixed;
-  left: max(18px, env(safe-area-inset-left, 18px));
-  bottom: max(56px, env(safe-area-inset-bottom, 56px));
+  right: calc(var(--edge, 24px) + var(--dial, 190px) + 18px);
+  bottom: var(--bottom, 22px);
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 7px;
+  gap: 9px;
   z-index: 6;
   pointer-events: none;
 }
-.hudPill {
+.hudOrb {
   pointer-events: auto;
   position: relative;
   overflow: hidden;
-  padding: 7px 12px;
-  border-radius: 6px;
-  font: inherit;
-  font-size: 11px;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1px;
+  color: #fffcf2;
+  background: linear-gradient(168deg, #293137ba, #0a0f14cf);
+  box-shadow: inset 0 0 0 1px #eff4f45c, 0 3px 14px #06141b5a;
+  backdrop-filter: blur(6px);
+  touch-action: manipulation;
+  transition: box-shadow .14s ease, color .14s ease, scale .1s ease, background .14s ease;
+}
+.hudOrb svg { position: relative; z-index: 1; width: 19px; height: 19px; }
+.hudOrb small {
+  position: relative;
+  z-index: 1;
+  font-size: 8.5px;
   font-weight: 700;
   letter-spacing: .09em;
-  text-transform: uppercase;
-  color: #eaf2f8;
-  background: #0b131cd4;
-  border: 1px solid #d7e8f73d;
-  backdrop-filter: blur(6px);
-  text-shadow: 0 1px 3px #000b;
-  transition: border-color .14s ease, color .14s ease, transform .12s ease;
+  line-height: 1;
+  color: #e6ecf0;
 }
-.hudPill:hover { border-color: #ffbe38; color: #ffcf66; }
-.hudPill.alert {
-  border-color: #ff8865;
-  color: #ffe3da;
-  background: linear-gradient(90deg, #4b180ee6, #21110de0);
-  box-shadow: 0 0 14px #ff7b5255;
+.hudOrb:hover { box-shadow: inset 0 0 0 1.4px #ffcf69cc, 0 3px 16px #06141b70; }
+.hudOrb:active { scale: .94; }
+.hudOrb.high {
+  color: #ffcf66;
+  box-shadow: inset 0 0 0 1.6px #ffcf69, 0 0 14px #ffb51244;
 }
-.hudPill.boost { min-width: 74px; color: #fff6d9; }
-.hudPill.boost span { position: relative; z-index: 1; }
-.hudPill.boost i {
+.hudOrb.high small { color: #ffcf66; }
+.hudOrb.boost i {
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, #ffb42888, #38d6ff99);
-  transform-origin: left center;
-  transform: scaleX(1);
+  background: linear-gradient(0deg, #ffb51299 0%, #38d6ff99 100%);
+  transform-origin: 50% 100%;
+  transform: scaleY(1);
   transition: transform .08s linear;
+  pointer-events: none;
 }
-.hudPill.boost.firing { border-color: #5ee7ff; box-shadow: 0 0 18px #38d6ff88; }
+.hudOrb.boost.firing {
+  color: #ffffff;
+  box-shadow: inset 0 0 0 1.8px #7ef0ff, 0 0 18px #38d6ff88;
+}
 .friendRow { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-@media (max-width: 640px) {
+
+/* Mobile landscape & portrait: keep strictly clear of steering slider (left), pedals (right) and #signal (top) */
+@media (pointer: coarse) {
   .hudActions {
-    bottom: auto;
-    top: calc(var(--bottom, 17px) + 52px);
-    left: max(10px, env(safe-area-inset-left, 10px));
-    flex-direction: column;
-    align-items: flex-start;
+    flex-direction: row;
+    right: auto;
+    left: var(--safeL, 16px);
+    bottom: calc(var(--safeB, 14px) + var(--u, 52px) * 1.23 + var(--map, 100px) + 20px);
+    gap: 8px;
   }
-  .hudPill { font-size: 10px; padding: 6px 10px; }
+  .hudOrb {
+    width: max(46px, calc(var(--u, 52px) * .86));
+    height: max(46px, calc(var(--u, 52px) * .86));
+    opacity: var(--opacity, .88);
+  }
 }
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 460px) {
+  .hudActions {
+    flex-direction: row;
+    left: auto;
+    right: calc(var(--safeR, 16px) + var(--dial, 108px) + 14px);
+    bottom: calc(var(--safeB, 12px) + var(--u, 48px) * 1.74 + 14px);
+    transform: none;
+    gap: 8px;
+  }
+  .hudOrb { width: 44px; height: 44px; }
+}
+@media (max-width: 640px) and (orientation: portrait) {
+  .hudActions {
+    flex-direction: row;
+    right: max(12px, env(safe-area-inset-right, 12px));
+    left: auto;
+    top: calc(var(--bottom, 16px) + 52px);
+    bottom: auto;
+    gap: 8px;
+  }
+  .hudOrb { width: 44px; height: 44px; }
+  #mpBar {
+    top: calc(var(--bottom, 16px) + 58px);
+    bottom: auto;
+    left: max(12px, env(safe-area-inset-left, 12px));
+    transform: none;
+    font-size: 11px;
+    padding: 4px 10px;
+  }
+}
+/* Compact Garage layout so all 6 performance tuning sections fit cleanly */
+#overlay.garage .dataRows div { padding-block: 3px; }
+#overlay.garage .row { min-height: 36px; }
