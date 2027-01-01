@@ -378,8 +378,13 @@ export class Renderer {
     const id=s.carId||0
     const target=car.shell||car
     const u=this.u
-    // 1) Crisp OG-lit 1024x224 3D license plate mounted 7mm proud of the exact baked plate vertices (zero z-fighting!)
-    if(this.plateText!==s.plateText||this.plateCar!==id){
+    const plateVal=String(s.plateText||'STRADA').toUpperCase().trim().slice(0,8)
+    const isCustom=plateVal&&plateVal!=='STRADA'
+    // 1) Keep 100% authentic OG baked plate when default; show realistic shaded custom plate only when edited!
+    if(!isCustom){
+      if(this.plateMesh)this.plateMesh.visible=false
+      this.plateText=plateVal
+    }else if(this.plateText!==plateVal||this.plateCar!==id||!this.plateMesh?.visible){
       if(!this.plateMesh){
         const cv=document.createElement('canvas')
         cv.width=1024;cv.height=224
@@ -389,9 +394,8 @@ export class Renderer {
         this.plateTex.minFilter=T.LinearMipmapLinearFilter
         this.plateTex.magFilter=T.LinearFilter
         this.plateTex.anisotropy=Math.min(8,this.r.capabilities.getMaxAnisotropy?.()||1)
-        const geo=new T.PlaneGeometry(.535,.134)
-        // Lit tint tracks scene ambient/dusk/tunnel light so plate blends naturally like OG bodywork
-        const mat=new T.MeshBasicMaterial({map:this.plateTex,color:0xd8dcdf,depthWrite:true,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4})
+        const geo=new T.PlaneGeometry(.528,.126)
+        const mat=new T.MeshBasicMaterial({map:this.plateTex,color:0xc8ccd0,depthWrite:true,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4})
         this.plateMesh=new T.Mesh(geo,mat)
         this.plateMesh.renderOrder=3
         this.plateMesh.name='Custom License Plate'
@@ -399,61 +403,76 @@ export class Renderer {
       }else if(this.plateMesh.parent!==target){
         target.add(this.plateMesh)
       }
-      // Exact measured plate slots from 0.car / 1.car / 2.car (+10mm forward of zMax to eliminate flicker)
+      this.plateMesh.visible=true
       const slots=[
-        [0, .401, 2.284, -.04], // Corsa 6S (zMax 2.273)
-        [0, .405, 2.355, -.04], // Falco R  (zMax 2.344)
-        [0, .356, 2.196, -.03], // Strale 82 (zMax 2.185)
+        [0, .401, 2.283, -.04], // Corsa 6S
+        [0, .405, 2.354, -.04], // Falco R
+        [0, .356, 2.195, -.03], // Strale 82
       ]
       const [px,py,pz,rx]=slots[id]||slots[0]
       this.plateMesh.position.set(px,py,pz)
       this.plateMesh.rotation.set(rx,0,0)
       const cv=this.plateCanvas,ctx=cv.getContext('2d')
-      const txt=String(s.plateText||'STRADA').toUpperCase().slice(0,8)
+      // Realistic brushed aluminum plate with trunk-overhang shadow at top
       const bg=ctx.createLinearGradient(0,0,0,224)
-      bg.addColorStop(0,'#e8eaec');bg.addColorStop(1,'#cfd3d7')
+      bg.addColorStop(0,'#9ea4aa')
+      bg.addColorStop(0.24,'#c9ced2')
+      bg.addColorStop(0.52,'#d4d8dc')
+      bg.addColorStop(0.88,'#aeb4ba')
+      bg.addColorStop(1,'#858b92')
       ctx.fillStyle=bg;ctx.fillRect(0,0,1024,224)
-      ctx.fillStyle='#0e3b94';ctx.fillRect(0,0,114,224)
-      ctx.fillRect(910,0,114,224)
-      ctx.fillStyle='#e5bc34'
+      // Recessed EU side bands with overhang darkening
+      const band=ctx.createLinearGradient(0,0,0,224)
+      band.addColorStop(0,'#092154');band.addColorStop(0.35,'#0e3788');band.addColorStop(1,'#081e4a')
+      ctx.fillStyle=band;ctx.fillRect(0,0,112,224);ctx.fillRect(912,0,112,224)
+      ctx.fillStyle='#cfa82f'
       for(let i=0;i<12;i++){
         const ang=i*Math.PI/6
-        ctx.beginPath();ctx.arc(57+Math.cos(ang)*26,70+Math.sin(ang)*26,3.4,0,Math.PI*2);ctx.fill()
+        ctx.beginPath();ctx.arc(56+Math.cos(ang)*24,68+Math.sin(ang)*24,3.1,0,Math.PI*2);ctx.fill()
       }
-      ctx.fillStyle='#f0f2f4';ctx.font='700 42px Bahnschrift, Arial, sans-serif'
+      ctx.fillStyle='#dde2e8';ctx.font='700 40px Bahnschrift, Arial, sans-serif'
       ctx.textAlign='center';ctx.textBaseline='middle'
-      ctx.fillText('I',57,164)
-      ctx.font='700 30px Bahnschrift, Arial, sans-serif'
-      ctx.fillText('IT',967,164)
-      ctx.strokeStyle='#181c20';ctx.lineWidth=12;ctx.strokeRect(6,6,1012,212)
-      ctx.fillStyle='#14181c'
-      ctx.font='800 130px Bahnschrift, "Arial Narrow", Arial, sans-serif'
-      ctx.fillText(txt,512,118,740)
+      ctx.fillText('I',56,162)
+      ctx.font='700 28px Bahnschrift, Arial, sans-serif'
+      ctx.fillText('IT',968,162)
+      // Subtle recessed black bezel + inner shadow
+      ctx.strokeStyle='#0d1013';ctx.lineWidth=16;ctx.strokeRect(8,8,1008,208)
+      // Embossed drop shadow behind letters so plate reads stamped, not pasted
+      ctx.font='800 128px Bahnschrift, "Arial Narrow", Arial, sans-serif'
+      ctx.fillStyle='rgba(255,255,255,0.28)';ctx.fillText(plateVal,512,122,740)
+      ctx.fillStyle='#14181d';ctx.fillText(plateVal,512,118,740)
       this.plateTex.needsUpdate=true
-      this.plateText=s.plateText
+      this.plateText=plateVal
       this.plateCar=id
     }
-    if(this.plateMesh){
-      // Smoothly dim the plate in tunnels/dusk/overcast just like the surrounding bumper paint
-      const shade=Math.max(.38,1-.42*(u.under?.value||0)-.26*(u.dusk?.value||0)-.12*(u.rainCloud?.value||0))
-      this.plateMesh.material.color.setRGB(shade*.93,shade*.94,shade*.95)
+    if(this.plateMesh?.visible){
+      const shade=Math.max(.32,.88-.42*(u.under?.value||0)-.28*(u.dusk?.value||0)-.14*(u.rainCloud?.value||0))
+      this.plateMesh.material.color.setRGB(shade*.93,shade*.94,shade*.96)
     }
 
-    // 2) Fluid "paper-towel-in-water" GLSL plasma ribbon Nitro jet — ZERO particle uploads, ZERO stutter!
+    // 2) LARGE realistic volumetric Mach-diamond Nitro afterburners + wet-asphalt light bounce!
     if(!this.boostRig){
       const rig=new T.Group()
-      rig.name='Fluid Nitro Ribbons'
-      const ribbonGeo=new T.PlaneGeometry(.155,1.85,8,28)
-      // Shift so v=0 starts cleanly at the pipe mouth and flows backwards (+Z)
-      ribbonGeo.translate(0,.925,0)
-      ribbonGeo.rotateX(Math.PI/2)
+      rig.name='Volumetric Nitro Jets'
+      // Tapered outer jet cylinder (long 2.65m roaring boost plume!)
+      const plumeGeo=new T.CylinderGeometry(.06,.19,2.65,16,24,true)
+      plumeGeo.translate(0,1.325,0)
+      plumeGeo.rotateX(Math.PI/2)
+      // Tight white-hot inner Mach-shock spear
+      const innerGeo=new T.CylinderGeometry(.045,.006,1.45,14,18,true)
+      innerGeo.translate(0,.725,0)
+      innerGeo.rotateX(Math.PI/2)
+      // Ground reflection bounce quad directly under rear bumper onto wet tarmac
+      const bounceGeo=new T.PlaneGeometry(2.6,3.8)
+      bounceGeo.rotateX(-Math.PI/2)
+      bounceGeo.translate(0,.035,3.55)
       const uniforms={
         uTime:{value:0},
         uFade:{value:0},
         uColA:{value:new T.Color(0xffe047)}, // molten yellow-gold core
-        uColB:{value:new T.Color(0x9b4dff)}, // fluid electric purple tail
+        uColB:{value:new T.Color(0x9b4dff)}, // electric purple plasma outer
       }
-      const mat=new T.ShaderMaterial({
+      const outerMat=new T.ShaderMaterial({
         uniforms,
         transparent:true,
         depthWrite:false,
@@ -462,22 +481,15 @@ export class Renderer {
         vertexShader:`
           uniform float uTime, uFade;
           varying vec2 vUv;
-          varying float vWave;
           void main(){
             vUv = uv;
-            float t = uv.y; // 0 at exhaust mouth -> 1 at ribbon tip
+            float t = uv.y;
             vec3 p = position;
-            // Silk-in-water undulating lateral + vertical waves that widen softly downstream
-            float amp = t * t * .19 * (.45 + .55 * uFade);
-            float w1 = sin(t * 7.5 - uTime * 19.0 + p.x * 12.0);
-            float w2 = cos(t * 11.2 - uTime * 24.5 - p.x * 9.0);
-            p.x += (w1 * .72 + w2 * .28) * amp;
-            p.y += sin(t * 6.4 - uTime * 16.0 + p.z * 2.2) * amp * .68 + t * .04;
-            // Taper gently wide then feather off like translucent fabric in current
-            float widthScale = mix(.62, 1.85, smoothstep(0.0, 0.55, t)) * mix(1.0, 0.55, smoothstep(0.65, 1.0, t));
-            p.x *= widthScale;
-            p.z *= mix(0.22, 1.0, uFade);
-            vWave = 0.5 + 0.5 * w1;
+            // Subtle high-velocity turbulence (like roaring jet exhaust, NOT floppy flat paper)
+            float turb = sin(t * 24.0 - uTime * 55.0 + p.x * 16.0) * t * 0.032;
+            p.x += turb;
+            p.y += cos(t * 20.0 - uTime * 48.0 + p.z * 8.0) * t * 0.025;
+            p.z *= mix(0.18, 1.0 + 0.08 * sin(uTime * 68.0), uFade);
             gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
           }
         `,
@@ -485,46 +497,59 @@ export class Renderer {
           uniform float uTime, uFade;
           uniform vec3 uColA, uColB;
           varying vec2 vUv;
-          varying float vWave;
-          float streak(vec2 p){
-            float a = sin(p.x * 14.0 + sin(p.y * 8.0 - uTime * 22.0) * 1.4);
-            float b = cos(p.x * 23.0 - p.y * 12.0 + uTime * 27.0);
-            return 0.5 + 0.5 * (a * 0.6 + b * 0.4);
-          }
           void main(){
             float t = vUv.y;
-            float x = abs(vUv.x - 0.5) * 2.0; // 0 center -> 1 side edge
-            float edgeFade = pow(max(0.0, 1.0 - x), 1.45);
-            float headFade = smoothstep(0.0, 0.06, t);
-            float tailFade = pow(max(0.0, 1.0 - t), 1.35);
-            float flow = streak(vec2(vUv.x * 1.8, t * 2.2));
-            float silk = mix(0.62, 1.0, flow) * mix(0.8, 1.15, vWave);
-            // Yellow-gold hot core at pipe mouth flowing smoothly into swirling purple ribbon tail
-            float mixAmt = smoothstep(0.06, 0.68, t + (flow - 0.5) * 0.18);
-            vec3 col = mix(uColA, uColB, mixAmt);
-            // White-hot throat right at exhaust tip
-            col = mix(vec3(1.0, 0.96, 0.8), col, smoothstep(0.0, 0.16, t));
-            float alpha = edgeFade * headFade * tailFade * silk * uFade * 0.92;
+            // 5 bright pulsing Mach shock diamonds down the core of the jet!
+            float mach = pow(0.5 + 0.5 * cos(t * 32.0 - uTime * 42.0), 4.0) * (1.0 - t);
+            float flicker = 0.86 + 0.14 * sin(uTime * 88.0 + t * 14.0);
+            float head = smoothstep(0.0, 0.04, t);
+            float tail = pow(max(0.0, 1.0 - t), 1.6);
+            vec3 col = mix(uColA, uColB, smoothstep(0.08, 0.62, t));
+            col = mix(col, vec3(1.0, 0.98, 0.9), mach * 0.82 + (1.0 - smoothstep(0.0, 0.14, t)) * 0.85);
+            float alpha = head * tail * flicker * uFade * (0.42 + 0.52 * mach);
             if(alpha < 0.008) discard;
-            gl_FragColor = vec4(col * (0.95 + 0.45 * (1.0 - t)), alpha);
+            gl_FragColor = vec4(col * (1.0 + 0.9 * (1.0 - t)), alpha);
           }
         `,
       })
-      // 4 crossed fluid ribbons (2 per real exhaust pipe: horizontal + vertical cross-plane so it looks full from EVERY angle!)
+      const bounceMat=new T.ShaderMaterial({
+        uniforms,
+        transparent:true,
+        depthWrite:false,
+        blending:T.AdditiveBlending,
+        vertexShader:`
+          varying vec2 vUv;
+          void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+        `,
+        fragmentShader:`
+          uniform float uFade, uTime;
+          uniform vec3 uColA, uColB;
+          varying vec2 vUv;
+          void main(){
+            vec2 d = (vUv - vec2(0.5, 0.25)) * vec2(2.0, 1.6);
+            float r = dot(d, d);
+            float glow = exp(-r * 3.8) * (0.85 + 0.15 * sin(uTime * 52.0));
+            vec3 col = mix(uColA, uColB, smoothstep(0.15, 0.8, vUv.y));
+            float a = glow * uFade * 0.34;
+            if(a < 0.004) discard;
+            gl_FragColor = vec4(col, a);
+          }
+        `,
+      })
       const nozzles=[]
       for(let side=0;side<2;side++){
         const g=new T.Group()
-        const rH=new T.Mesh(ribbonGeo,mat)
-        const rV=new T.Mesh(ribbonGeo,mat)
-        rV.rotation.z=Math.PI/2
-        const rD=new T.Mesh(ribbonGeo,mat)
-        rD.rotation.z=Math.PI/4
-        rD.scale.set(.72,.82,.72)
-        g.add(rH,rV,rD)
+        const outer=new T.Mesh(plumeGeo,outerMat)
+        const inner=new T.Mesh(innerGeo,outerMat)
+        inner.scale.set(1.0,1.0,1.0)
+        g.add(outer,inner)
         g.frustumCulled=false
         rig.add(g)
         nozzles.push(g)
       }
+      const bounce=new T.Mesh(bounceGeo,bounceMat)
+      bounce.frustumCulled=false
+      rig.add(bounce)
       rig.visible=false
       this.boostRig={rig,nozzles,uniforms,fade:0,lastT:0}
       target.add(rig)
@@ -533,11 +558,10 @@ export class Renderer {
     }
 
     const br=this.boostRig
-    // Exact measured real exhaust tip centers from 0.car / 1.car / 2.car
     const pipes=[
-      [-.544,.207,2.248, .544,.207,2.248], // Corsa 6S real chrome tips
-      [-.484,.432,2.361, .484,.432,2.361], // Falco R real high tips
-      [-.518,.195,2.176, .518,.195,2.176], // Strale 82 real low tips
+      [-.544,.207,2.248, .544,.207,2.248],
+      [-.484,.432,2.361, .484,.432,2.361],
+      [-.518,.195,2.176, .518,.195,2.176],
     ][id]||[-.544,.207,2.248, .544,.207,2.248]
     br.nozzles[0].position.set(pipes[0],pipes[1],pipes[2])
     br.nozzles[1].position.set(pipes[3],pipes[4],pipes[5])
@@ -546,10 +570,9 @@ export class Renderer {
     const dt=br.lastT>0?Math.min(.05,Math.max(0,nowT-br.lastT)):.016
     br.lastT=nowT
     const pop=s.shift>0&&s.vel>10&&!s.wrecked
-    const targetFade=s.boostActive?1:pop?.55:0
-    // Smooth ramp-out prevents jarring cut/stutter when Nitro empties!
-    const rate=targetFade>br.fade?14:3.8
-    br.fade+= (targetFade-br.fade)*(1-Math.exp(-dt*rate))
+    const targetFade=s.boostActive?1:pop?.45:0
+    const rate=targetFade>br.fade?18:5.2
+    br.fade+=(targetFade-br.fade)*(1-Math.exp(-dt*rate))
     if(br.fade<.005&&targetFade===0)br.fade=0
 
     br.rig.visible=br.fade>.005
@@ -557,7 +580,7 @@ export class Renderer {
       br.uniforms.uTime.value=nowT
       br.uniforms.uFade.value=br.fade
       const palettes=[
-        [0xffe047, 0x9b4dff], // Purple & Gold (default!)
+        [0xffe047, 0x9b4dff], // Purple & Gold
         [0x62f7ff, 0x1a78ff], // Electric Cyan
         [0xffe478, 0xff4514], // Blazing Amber
         [0xf28cff, 0x5c3aff], // Plasma Violet

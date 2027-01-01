@@ -78,8 +78,8 @@ export class HUD{
       <div id="mpTags" hidden aria-hidden="true"></div>
       <button id="mpBar" data-do="multiplayer" hidden aria-label="Multiplayer menu"></button>
       <div id="hudActions" class="hudActions" aria-label="Active aero and boost">
-        <button id="hudBoost" class="hudOgBtn boost" type="button" aria-label="Nitro Boost" title="Nitro Boost · Shift"><i id="boostFill"></i>`+icon('nitro',17)+`<span>N2O</span></button>
-        <button id="hudSpoiler" class="hudOgBtn wing" data-do="spoiler" aria-label="Toggle rear wing mode" title="Rear Wing · J">`+icon('wing',17)+`<span id="wingLbl">AUTO</span></button>
+        <button id="hudBoost" class="hudIconCtrl boost" type="button" aria-label="Nitro Boost" title="Nitro Boost · Shift"><i id="boostFill"></i>`+icon('nitro',18)+`</button>
+        <button id="hudSpoiler" class="hudIconCtrl wing" data-do="spoiler" aria-label="Toggle rear wing mode" title="Rear Wing · J">`+icon('wing',18)+`<span id="wingLbl" hidden>AUTO</span></button>
       </div>
       <div id="driftHud" class="driftHud" hidden aria-live="polite"><small>DRIFT</small><strong id="driftScore">0</strong></div>
       <button class="signal" id="signal" aria-live="polite" data-do="recover" hidden disabled></button>
@@ -206,7 +206,7 @@ export class HUD{
     const touch=this.isTouch.matches
     const repair=!!(s.wrecked||tyre||mechanical)
     const boostFill=$('boostFill')
-    if(boostFill)boostFill.style.transform='scaleX('+clamp(s.boostCharge??1,0,1).toFixed(3)+')'
+    if(boostFill)boostFill.style.transform='scaleY('+clamp(s.boostCharge??1,0,1).toFixed(3)+')'
     const boostBtn=$('hudBoost')
     if(boostBtn)boostBtn.classList.toggle('firing',!!s.boostActive)
     const dHud=$('driftHud'),dScore=$('driftScore')
