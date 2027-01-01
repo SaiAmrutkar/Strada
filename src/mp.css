@@ -737,6 +737,10 @@
   vertical-align: middle;
   border: 1px solid #ffffff44;
 }
+#hud.compact .hudIconCtrl.sideLeft { bottom: var(--bottom, 22px); }
+#hud.compact .hudIconCtrl.sideRight { bottom: var(--bottom, 22px); }
+#hud .instruments[hidden] ~ .hudIconCtrl.sideRight { bottom: var(--bottom, 22px); }
+#hud .navigator[hidden] ~ .hudIconCtrl.sideLeft { bottom: var(--bottom, 22px); }
 .driftHud {
   position: fixed;
   right: var(--edge, 24px);
@@ -770,19 +774,35 @@
     height: max(46px, calc(var(--u, 52px) * .86));
     opacity: var(--opacity, .88);
   }
+  #hud.leftPedals .hudIconCtrl.sideLeft {
+    left: auto;
+    right: var(--safeR, 14px);
+  }
+  #hud.leftPedals .hudIconCtrl.sideRight {
+    right: auto;
+    left: var(--safeL, 14px);
+  }
 }
 @media (pointer: coarse) and (orientation: landscape) and (max-height: 460px) {
   .hudIconCtrl.sideLeft {
-    left: var(--safeL, 14px);
-    top: calc(var(--bottom, 12px) + 52px);
-    bottom: auto;
+    left: calc(var(--safeL, 14px) + var(--u, 48px) * 3.1 + 14px);
+    bottom: var(--safeB, 12px);
+    top: auto;
   }
   .hudIconCtrl.sideRight {
-    right: calc(var(--safeR, 14px) + var(--u, 48px) * 3.4 + 48px);
-    bottom: var(--safeB, 12px);
+    right: calc(var(--safeR, 14px) + var(--u, 48px) * 2.1 + 14px);
+    bottom: calc(var(--safeB, 12px) + var(--u, 48px) * 1.38 + 8px);
     top: auto;
     width: max(46px, calc(var(--u, 48px) * .92));
     height: max(46px, calc(var(--u, 48px) * .92));
+  }
+  #mpBar {
+    top: calc(var(--bottom, 12px) + 4px);
+    bottom: auto;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 11px;
+    padding: 3px 10px;
   }
 }
 @media (max-width: 640px) and (orientation: portrait) {
@@ -797,6 +817,13 @@
     bottom: auto;
     width: 48px;
     height: 48px;
+  }
+  .driftHud {
+    top: calc(var(--bottom, 16px) + 108px);
+    right: max(12px, env(safe-area-inset-right, 12px));
+  }
+  #signal {
+    top: calc(var(--bottom, 16px) + 148px) !important;
   }
   #mpBar {
     top: calc(var(--bottom, 16px) + 56px);
@@ -827,12 +854,16 @@
 
 /* Remove jarring solid yellow focus highlight — preserve OG Strada dark glass + crisp amber/red press feedback */
 button:focus-visible { outline: 1px solid #ffcf6688; outline-offset: 2px; }
-#overlay.mpHub .homeNav .row:is(.selected, :focus-visible, :hover) {
+#overlay.mpHub .homeNav .row:not(.entry):is(.selected, :focus-visible, :hover) {
   background: linear-gradient(90deg, transparent 0%, #1a2735d9 26%, #243546f0 100%);
   color: #ffffff;
   border-right: 3px solid #ffb512;
   transform: translateX(-4px);
   text-shadow: 0 1px 6px #000c;
+}
+#overlay.mpHub .homeNav .row.entry:is(.selected, :focus-visible, :hover) {
+  filter: brightness(1.08);
+  transform: translateX(-4px);
 }
 #overlay.mpHub .homeNav .row:active {
   background: linear-gradient(90deg, #c93b24cc 0%, #ffb512e8 100%);
@@ -851,19 +882,6 @@ button:focus-visible { outline: 1px solid #ffcf6688; outline-offset: 2px; }
   background: #0d161fb8;
   border-left: 2px solid #ffb51288;
 }
-
-/* Nitro ignition speed-edge glow (zero WebGL cost) */
-.nitroFx {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0;
-  z-index: 4;
-  background:
-    radial-gradient(ellipse at center, transparent 48%, #38d6ff30 82%, #ffb51255 100%);
-  transition: opacity .16s ease;
-}
-.nitroFx.on { opacity: 1; }
 
 /* Full-track 24 km interactive map overlay (works in first-person cockpit too!) */
 .navigator { pointer-events: auto !important; cursor: pointer; }

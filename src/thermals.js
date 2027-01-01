@@ -125,7 +125,7 @@ export function stepAero(s,dt){
   const mode=s.spoilerMode||0
   // Actual physical rear wing response follows the player's spoiler mode choice
   const cruise=mode===1?.06:mode===2?1:autoCruise
-  const pressure=mode===1?0:mode===2?.88:autoPressure
+  const pressure=mode===1?0:autoPressure
   const stroke=ride.wingStroke,attack=ride.wingAttack
   const travel=Number.isFinite(ride.wingTravel)?clamp(ride.wingTravel,0,1):1
   ride.wingStroke=mix(stroke,cruise,1-exp(-dt*(cruise>stroke?10.0:7.5)))

@@ -226,12 +226,12 @@ function plan(s,t){
   t.targetLane=lane
 }
 
-function navigate(t,dt){
+function navigate(t,dt,noRepair=false){
   t.delay=max(0,t.delay-dt)
   const u=t.speed
   const input=t.input
   t.lane=damp(t.lane,t.targetLane,3.8,dt)
-  if(t.wrecked){
+  if(t.wrecked&&!noRepair){
     t.wreckTime+=dt
     if(t.wreckTime>3.1&&abs(u)<2)t.yaw=damp(t.yaw,0,3.14,dt)
     // Repairs happen at rest where the car actually came to a stop.
@@ -295,7 +295,7 @@ export function stepRace(s,dt){
     t.before=t.d
     t.time=r.elapsed+dt
     if(t.finished)runOff(t,dt)
-    else navigate(t,dt)
+    else navigate(t,dt,s.npcNoRepair)
   }
   // Opponents remain fully simulated even kilometres outside the camera.
   for(let i=0;i<list.length;i++){

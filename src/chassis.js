@@ -76,26 +76,29 @@ function powertrain(s,cfg,dt){
   const brake=s.wrecked ? .845:back?(s.reverseHold<.39?max(.22,s.throttle):0):s.brake
   s.brakeLight=s.wrecked?1:back?(s.throttle>.18?s.throttle:0):s.brake
   s.reverseLight=back&&!s.wrecked?1:0
-  const idle=917+sin(8.7*s.time)*27+sin(14.5*s.time)*14+
-    s.engineDamage*(sin(31.3*s.time)*65+sin(11.9*s.time)*42)
-  const clutch=max(idle,idle+throttle*(2230+hand*2290)-speed*119)
-  const revFlare=s.tcs*210+hand*throttle*1248
+  const engOn=s.engineOn!==false
+  const idle=engOn?917+sin(8.7*s.time)*27+sin(14.5*s.time)*14+
+    s.engineDamage*(sin(31.3*s.time)*65+sin(11.9*s.time)*42):0
+  const clutch=engOn?max(idle,idle+throttle*(2230+hand*2290)-speed*119):0
+  const revFlare=engOn?s.tcs*210+hand*throttle*1248:0
   const paddle=s.manual&&!s.autopilot&&!s.wrecked&&!back
   const match=paddle&&s.downshift&&s.shift>0?sin(Math.PI*s.shift/s.shiftLength):0
-  const rpm=s.wrecked?idle:clamp(max(clutch,coupled+revFlare+match*267),810,rev)
+  const rpm=s.wrecked||!engOn?idle:clamp(max(clutch,coupled+revFlare+match*267),810,rev)
   s.rpm=damp(s.rpm,rpm,s.shift>0?24:14,dt)
   const load=s.rpm/rev
-  const opening=paddle?max(throttle*(1-smooth(.968,1.,max(load,coupled/rev))),match*.15)
+  const opening=!engOn?0:paddle?max(throttle*(1-smooth(.968,1.,max(load,coupled/rev))),match*.15)
     :throttle*(1-smooth(.952,1.008,load))
   const boostLag=opening>s.driveLoad?1/cfg.delivery:20
   s.driveLoad=damp(s.driveLoad,opening,boostLag,dt)
   const shiftCut=s.shift>0?smooth(1,.77,s.shift/s.shiftLength)*smooth(.03,.59,s.shift/s.shiftLength):0
   const torque=(.735+.465*sin(clamp((load+.13)*2.522,0,Math.PI)))*cfg.boost
-  const hp=s.car.power*(s.engineMult||1)
+  const engModeMult=s.engineMode===0?.82:s.engineMode===2?1.12:1
+  const hp=s.car.power*(s.engineMult||1)*engModeMult
   const power=hp*745.7*.893/s.car.weight
   const coupledSpeed=cfg.gears[max(0,s.gear-1)]/3.6
+  const topSpeed=s.car.speed*(s.engineMult||1)*(engModeMult>1?1.04:engModeMult<1?.94:1)
   const baseDemand=back?-s.driveLoad*5.31*smooth(11.9,10.43,speed):
-    s.driveLoad*power*torque/coupledSpeed*(1-.83*shiftCut)*smooth(s.car.speed+2,s.car.speed-5,s.kmh)
+    s.driveLoad*power*torque/coupledSpeed*(1-.83*shiftCut)*smooth(topSpeed+2,topSpeed-5,s.kmh)
   // Strong, unmistakable Nitro kick adds pure longitudinal force without distorting throttle or gears!
   const boostForce=s.boostActive&&!back&&!s.wrecked?10.5*(s.turboMult||1)*smooth(s.car.speed+58,s.car.speed+28,s.kmh):0
   const demand=baseDemand+boostForce
@@ -172,18 +175,16 @@ export function stepChassis(s,input,dt){
   const hand=s.wrecked?0:clamp(+input.hand||0,0,1)
   const turn=s.wrecked?0:clamp(+input.turn||0,-1,1)
   const engineOn=s.engineOn!==false
-  const engModeMult=s.engineMode===0?.82:s.engineMode===2?1.12:1
-  const engUp=s.engineMult||1
   const rawGas=s.wrecked||!engineOn?0:clamp(+input.throttle||0,0,1)
   if(s.boostCharge===undefined)s.boostCharge=1
   const drifting=abs(s.vel)>9.5&&(abs(s.slide||0)>.08||s.hand>.2||abs(s.rearSlip||0)>.18)&&!s.wrecked
   s.drifting=drifting
   const boostActive=!!(input.boost&&!s.wrecked&&engineOn&&rawGas>.05&&s.boostCharge>.02)
   if(boostActive)s.boostCharge=max(0,s.boostCharge-dt*.20)
-  else s.boostCharge=min(1,s.boostCharge+dt*(drifting?.24:s.drafting?.14:.065))
+  else s.boostCharge=min(1,s.boostCharge+dt*(drifting?.24:s.drafting?.14:.065)*(s.turboMult||1))
   s.boostActive=boostActive
   // Keep throttle cleanly in [0,1] so gears 1->2->3 shift naturally under Nitro!
-  const gas=clamp(rawGas*engModeMult*engUp,0,1)
+  const gas=rawGas
   const stop=s.wrecked ? .83:clamp(+input.brake||0,0,1)
   s.throttle=damp(s.throttle,clamp(gas,0,1),gas>s.throttle?19:31,dt)
   s.hand=damp(s.hand,hand,hand>s.hand?13:8,dt)
@@ -327,7 +328,8 @@ export function stepChassis(s,input,dt){
   // wheel. A real lateral impact still moves the body out of this state.
   if(nextU===0&&abs(v)<.07&&abs(r)<.065)nextR=nextV=0
   nextV*=exp(-(arrest*7.3+(s.wrecked ? .14:0))*dt)
-  const topCap=(car.speed+(s.boostActive?50:0))/3.6
+  const engModeCap=s.engineMode===0?.94:s.engineMode===2?1.04:1
+  const topCap=(car.speed*(s.engineMult||1)*engModeCap+(s.boostActive?50:0))/3.6
   s.vel=clamp(nextU,min(-12.1,u),max(u,topCap))
   s.sideVel=clamp(nextV,-39,39)
   s.rot=nextR

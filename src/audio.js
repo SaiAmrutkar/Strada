@@ -390,6 +390,11 @@ export class AudioDirector{
     const prev=state.d,before=state.time
     const packet=state.sample(s,camera)
     if(!this.motorActive||this.ac.state!=='running')return
+    const engGain=s.engineOn===false?0:(s.boostActive?.96:.81)
+    if(this._engGain!==engGain){
+      this._engGain=engGain
+      move(this.engine.gain,engGain,this.ac.currentTime,.08)
+    }
     this.perspective(camera)
     this.cues.tailSpeed(this.cutaway?impactRate(s):1)
     this.motor?.port.postMessage(packet)

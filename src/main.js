@@ -39,12 +39,13 @@ function settings(){
   let data
   try{data=JSON.parse(localStorage.getItem(saveKey))}catch{}
   if(!data)return p
-  const caps={steering:1,reach:2,controlSize:2,contrast:2,layout:1,difficulty:1,sky:2,weather:3,car:lineup.length-1,assist:1,gearbox:1,spoiler:2,engineMode:2,countdown:2,camera:4,quality:profiles.length-1,frameLimit:2,rival:2,track:tracks.length-1}
+  const caps={steering:1,reach:2,controlSize:2,contrast:2,layout:1,difficulty:3,raceMinutes:10,sky:2,weather:3,car:lineup.length-1,assist:1,gearbox:1,spoiler:2,nitroMode:1,engineMode:2,countdown:2,camera:4,quality:profiles.length-1,frameLimit:2,rival:2,track:tracks.length-1}
   for(const key in p){
     const value=data[key]
     if(typeof value==='boolean'&&typeof p[key]==='boolean')p[key]=value
     if(typeof p[key]==='number'&&Number.isFinite(value)){
-      if(key in caps)p[key]=clamp(Math.round(value),0,caps[key])
+      if(key==='raceMinutes')p[key]=[0,2,4,5,10].includes(Math.round(value))?Math.round(value):0
+      else if(key in caps)p[key]=clamp(Math.round(value),0,caps[key])
       else p[key]=clamp(value,0,key==='best'?1e6:1)
     }
   }
@@ -201,6 +202,9 @@ export class Strada {
   restart(distance=0,mode=this.state.mode){
     this.state.difficulty=this.prefs.difficulty
     this.state.reset(distance,mode)
+    this.state.boostCharge=1
+    this.state.driftPts=0
+    this.state.driftHold=0
     this.journey.begin(this.state)
     this.trial.start(this.state)
     this.sectors.result=null
@@ -217,7 +221,8 @@ export class Strada {
     this.menu.close()
     this.applyPrefs()
     const secs=[0,3,5][this.prefs.countdown]||0
-    if(secs>0&&(mode==='race'||mode==='trial'||mode==='multi')&&!staging){
+    // Keep multiplayer launches fair: never apply client-local countdown delay in mode === 'multi'
+    if(secs>0&&(mode==='race'||mode==='trial')&&!staging){
       this.startCountdown(secs)
     }else this.clearCountdown()
   }
@@ -238,6 +243,7 @@ export class Strada {
     this.state.select(id)
     this.prefs.car=id
     this.applyDesign()
+    this.applyPrefs()
     this.save()
     this.invalidate()
   }
@@ -385,7 +391,8 @@ export class Strada {
       this.applyPrefs()
       this.hud.toast('Engine · '+ENGINE_MODES[p.engineMode],1.4)
     }
-    if(name==='fullMap'){this.hud.toggleFullMap?.();return}
+    if(name==='fullMap'){this.hud.toggleFullMap?.();this.invalidate();return}
+    if(name==='mapOpened'){this.invalidate();return}
     if(name==='hud'){
       this.hideHud=!this.hideHud
       this.hud.root.hidden=this.hideHud
@@ -428,6 +435,7 @@ export class Strada {
     if(type==='recover'){
       this.input.feedback.stop()
       s.incident=null
+      s.driftPts=0;s.driftHold=0
       g.crashes.reset(s)
       g.trails.reset()
       g.leaves.reset()
@@ -495,20 +503,24 @@ export class Strada {
     this.last=now
     const input=this.input.read()
     if(this.countdownUntil>0){
-      const left=this.countdownUntil-now
-      const el=document.getElementById('duoCount')
-      if(left>0){
-        const n=String(Math.ceil(left/1000))
-        if(el&&this.countdownShown!==n){
-          this.countdownShown=n
-          el.hidden=false;el.textContent=n
-          this.audio.cue('tap')
-        }
-        input.throttle=0;input.hand=1
+      if(this.menu.page){
+        this.countdownUntil+=seconds*1000
       }else{
-        this.clearCountdown()
-        if(el){el.hidden=false;el.textContent='GO!';setTimeout(()=>{if(el.textContent==='GO!')el.hidden=true},700)}
-        this.audio.cue('confirm')
+        const left=this.countdownUntil-now
+        const el=document.getElementById('duoCount')
+        if(left>0){
+          const n=String(Math.ceil(left/1000))
+          if(el&&this.countdownShown!==n){
+            this.countdownShown=n
+            el.hidden=false;el.textContent=n
+            this.audio.cue('tap')
+          }
+          input.throttle=0;input.hand=1
+        }else{
+          this.clearCountdown()
+          if(el){el.hidden=false;el.textContent='GO!';setTimeout(()=>{if(el.textContent==='GO!')el.hidden=true},700)}
+          this.audio.cue('confirm')
+        }
       }
     }
     if(s.pair)this.duo.tickGate()
@@ -542,21 +554,21 @@ export class Strada {
       this.dirty=true
       if(done)this.menu.targetOrbit=null
     }
-    if(s.carId===0){
+    if(s.carId===0&&(!this.menu.page||this.menu.page==='garage'||this.menu.page==='workshop')){
       const prevStroke=s.ride?.wingStroke||0,prevAttack=s.ride?.wingAttack||0
       stepAero(s,clamp(seconds,0,.05))
       if(Math.abs((s.ride?.wingStroke||0)-prevStroke)>.002||Math.abs((s.ride?.wingAttack||0)-prevAttack)>.002)this.dirty=true
     }
     if(!this.menu.page&&!s.finished){
-      // Live Drift Combo tracking + coin payout!
+      // Live Drift Combo tracking + coin payout (threshold matches #driftHud >= 15)
       if(s.drifting){
         s.driftPts=(s.driftPts||0)+clamp(seconds,0,.1)*(s.kmh*.75)
         s.driftHold=0
       }else if((s.driftPts||0)>0){
         s.driftHold=(s.driftHold||0)+clamp(seconds,0,.1)
         if(s.driftHold>1.1||s.wrecked){
-          if(!s.wrecked&&s.driftPts>=40){
-            const gain=Math.min(120,Math.max(5,Math.floor(s.driftPts/4)))
+          if(!s.wrecked&&s.driftPts>=15){
+            const gain=Math.min(120,Math.max(4,Math.floor(s.driftPts/4)))
             this.progress.addCoins(gain,(m,t)=>this.hud.toast(m,t))
             this.hud.toast('Drift banked!  +'+gain+' ◉',2.1)
           }

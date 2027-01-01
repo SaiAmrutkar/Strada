@@ -91,9 +91,10 @@ export class HUD{
     this.wideCabin=matchMedia('(min-aspect-ratio:4/3)')
     this.mapFrame=hud.querySelector('.navigator')
     hud.querySelectorAll('button[data-do]').forEach(b=>b.onclick=()=>{onAction(b.dataset.do);b.blur()})
-    const toggleMap=()=>{const fm=$('fullMap');if(fm){fm.hidden=!fm.hidden;this.nextMap=0}}
+    const toggleMap=()=>{const fm=$('fullMap');if(fm){fm.hidden=!fm.hidden;this.nextMap=0;if(!fm.hidden)onAction('mapOpened')}}
     this.toggleFullMap=toggleMap
     this.mapFrame?.addEventListener('click',toggleMap)
+    this.mapFrame?.addEventListener('keydown',e=>{if(e.code==='Enter'||e.code==='Space'){e.preventDefault();toggleMap()}})
     $('closeFullMap')?.addEventListener('click',e=>{e.stopPropagation();const fm=$('fullMap');if(fm)fm.hidden=true})
   }
   updatePrefs(p){
@@ -218,11 +219,9 @@ export class HUD{
       dHud.hidden=!showDrift
       if(showDrift)dScore.textContent='+'+Math.floor(s.driftPts)
     }
-    const nFx=$('nitroFx')
-    if(nFx)nFx.classList.toggle('on',!!s.boostActive)
     this.root.classList.toggle('nitroOn',!!s.boostActive)
     const fm=$('fullMap')
-    if(fm&&!fm.hidden)this.drawFullTrackMap(s)
+    if(fm&&!fm.hidden&&now>=this.nextMap-48)this.drawFullTrackMap(s)
     const note=s.wrecked?'Recovering in '+Math.max(1,Math.ceil(timeToRepair(s)))+' s':
       tyre||(this.hot?'Brake temperature high':s.engineDamage>.27?'Engine damage':s.tyreDamage?.some(w=>w>.38)?'Wheel damage':anyDamage?'Bodywork damaged':'')
     let mask=s.ride?.burstMask||0
@@ -249,35 +248,37 @@ export class HUD{
     const ctx=c.getContext('2d')
     if(!ctx)return
     const w=c.width,h=c.height,pad=24
+    if(!this._trackCache){
+      const pts=120
+      const xs=[],zs=[]
+      let minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity
+      for(let i=0;i<=pts;i++){
+        const p=roadPoint(i/pts*LENGTH)
+        xs.push(p.x);zs.push(p.z)
+        if(p.x<minX)minX=p.x;if(p.x>maxX)maxX=p.x
+        if(p.z<minZ)minZ=p.z;if(p.z>maxZ)maxZ=p.z
+      }
+      const k=Math.min((w-pad*2)/Math.max(1,maxX-minX),(h-pad*2)/Math.max(1,maxZ-minZ))
+      const ox=(w-(maxX-minX)*k)/2-minX*k
+      const oz=(h-(maxZ-minZ)*k)/2-minZ*k
+      this._trackCache={pts,xs,zs,k,ox,oz}
+    }
+    const {pts,xs,zs,k,ox,oz}=this._trackCache
     ctx.clearRect(0,0,w,h)
     ctx.strokeStyle='#ffffff40'
     ctx.lineWidth=4
     ctx.lineCap='round'
     ctx.beginPath()
-    const pts=120
-    const xs=[],zs=[]
-    let minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity
-    for(let i=0;i<=pts;i++){
-      const p=roadPoint(i/pts*LENGTH)
-      const x=p.x
-      const z=p.z
-      xs.push(x);zs.push(z)
-      if(x<minX)minX=x;if(x>maxX)maxX=x
-      if(z<minZ)minZ=z;if(z>maxZ)maxZ=z
-    }
-    const sx=(w-pad*2)/Math.max(1,maxX-minX)
-    const sz=(h-pad*2)/Math.max(1,maxZ-minZ)
-    const k=Math.min(sx,sz)
-    const ox=(w-(maxX-minX)*k)/2-minX*k
-    const oz=(h-(maxZ-minZ)*k)/2-minZ*k
     for(let i=0;i<=pts;i++){
       const px=xs[i]*k+ox,py=zs[i]*k+oz
       if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py)
     }
     ctx.stroke()
     const dotAt=(d,col,r)=>{
-      const idx=clamp(Math.round((d/LENGTH)*pts),0,pts)
-      const px=xs[idx]*k+ox,py=zs[idx]*k+oz
+      const f=clamp((d/LENGTH)*pts,0,pts)
+      const i0=Math.min(pts-1,Math.floor(f)),t=f-i0
+      const px=(xs[i0]+(xs[i0+1]-xs[i0])*t)*k+ox
+      const py=(zs[i0]+(zs[i0+1]-zs[i0])*t)*k+oz
       ctx.fillStyle=col
       ctx.beginPath();ctx.arc(px,py,r,0,Math.PI*2);ctx.fill()
     }

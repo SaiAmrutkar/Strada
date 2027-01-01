@@ -322,15 +322,11 @@ export class Menu {
       const timesHtml=prog.bestTimes.length
         ? prog.bestTimes.slice(0,5).map((t,i)=>'<div><span>#'+(i+1)+' '+t.car+'</span><b>'+timeStr(t.sec)+'</b></div>').join('')
         : '<div><span>No time trial records yet</span><b>—</b></div>'
-      const globalList=this.app.mp?.globalTimes||[]
       const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
-      const globalHtml=globalList.length
-        ? globalList.slice(0,8).map((t,i)=>'<div><span>#'+(i+1)+' '+esc(t.name)+' ['+esc(t.plate||'STRADA')+'] · '+esc(lineup[t.carId]?.name||'Car')+'</span><b>'+timeStr(t.sec)+'</b></div>').join('')
-        : '<div><span>'+(this.app.mp?.online?'No global times posted yet':'Connect online to view global times')+'</span><b>—</b></div>'
       body='<div class="stack lobbyBody">'+
-        stats([['Driver Level','Lv '+xp.lv+' ('+xp.cur+'/'+xp.need+' XP)'],['Strada Coins',prog.coins+' ◉'],['Distance driven',prog.totalKm.toFixed(1)+' km'],['Top speed',prog.topSpeed+' km/h'],['Friend Code',prog.friendCode],['Number plate',prog.plate],['Interior trim',INTERIOR_TRIMS[prog.interior]]])+
+        stats([['Driver Level','Lv '+xp.lv+' ('+xp.cur+'/'+xp.need+' XP)'],['Strada Coins',prog.coins+' ◉'],['Distance driven',prog.totalKm.toFixed(1)+' km'],['Top speed',prog.topSpeed+' km/h'],['Friend Code',esc(prog.friendCode)],['Number plate',esc(prog.plate)],['Interior trim',INTERIOR_TRIMS[prog.interior]]])+
         '<label for="plateInput" class="driveTag">Custom Number Plate</label>'+
-        '<input id="plateInput" class="mpInput" maxlength="8" placeholder="STRADA" value="'+prog.plate+'">'+
+        '<input id="plateInput" class="mpInput" maxlength="8" placeholder="STRADA" value="'+esc(prog.plate)+'">'+
         row('save-plate','Save Plate','check')+
         adjust('interior-trim','Interior Trim',INTERIOR_TRIMS[prog.interior])+
         adjust('flame-color','Nitro Flame',NITRO_FLAMES[prog.flameColor||0].name)+
@@ -359,7 +355,8 @@ export class Menu {
       const kb=p.keybinds||DEFAULT_KEYBINDS
       const rebindHtml=bindRows.map(([act,label])=>row('rebind-'+act,label,'controls',this.rebinding===act?'Press a key…':prettyKey(kb[act]||DEFAULT_KEYBINDS[act]))).join('')
       body='<div class="stack"><div class="kicker">Click any control to rebind (Esc cancels)</div>'+rebindHtml+row('reset-keys','Reset default keys','restart')+
-        '<div class="detail">Controller · Left stick to steer. Triggers for throttle/brake. A handbrake, Y camera, X repair, LB/RB shift in Paddles mode.</div></div>'
+        '<div class="detail">Nitro · Shift &nbsp; · &nbsp; Full Map · Tab &nbsp; · &nbsp; Shift Gears · Z / X &nbsp; · &nbsp; Cruise · V &nbsp; · &nbsp; Look · Q / E / B &nbsp; · &nbsp; Audio · M / N &nbsp; · &nbsp; Photo · P &nbsp; · &nbsp; HUD · H</div>'+
+        '<div class="detail">Controller · Left stick to steer. Triggers for throttle/brake. A handbrake, Y camera, X repair, R3 Nitro, LB/RB shift in Paddles mode.</div></div>'
       if(matchMedia('(pointer:coarse)').matches){
         const sliding=p.steering===0
         body='<div class="stack touchGuide">'+
@@ -463,8 +460,9 @@ export class Menu {
     if(this.page==='finish'&&s.competing){
       const h=s.race.place===1?'Winner':s.race.place+' of '+s.race.total
       labelsMap.finish=h
+      const gapHtml=s.race.place>1&&s.race.leaderGapTime!=null?' &nbsp; <small>+'+s.race.leaderGapTime.toFixed(3)+' s</small>':''
       body='<div class="stack"><div class="kicker">'+difficultyNames[s.race.difficulty]+' &nbsp; / &nbsp; '+finishName+' &nbsp; / &nbsp; '+km(24)+'</div>'+
-        '<div class="subhead">'+timeStr(s.timing)+(s.race.place>1?' &nbsp; <small>+'+s.race.leaderGapTime.toFixed(3)+' s</small>':'')+'</div>'+
+        '<div class="subhead">'+timeStr(s.timing)+gapHtml+'</div>'+
         raceTable(s,p)+row('restartNow','Race again','restart')+times+row('freeNow','Free drive','road')+row('photo','Photo mode','photo')+'</div>'
       footer=hints(['select','Select','Enter'])
     }else if(this.page==='finish'){
@@ -599,7 +597,6 @@ export class Menu {
       if(!res.ok)app.hud.toast(res.error,2)
       else{
         app.applyPrefs()
-        if(kind==='aero'){app.prefs.spoiler=2;app.applyPrefs()}
         app.hud.toast('Upgraded '+kind+' to Lv '+res.level+'!',2)
       }
       this.build()
@@ -801,12 +798,6 @@ export class Menu {
     else if(name==='trial'&&s.racing)this.go('endTrial')
     else{
       this.go(name)
-      if(name==='profile'&&app.mp?.online){
-        app.mp.client.fetchLeaderboard().then(list=>{
-          app.mp.globalTimes=list
-          if(this.page==='profile')this.build()
-        })
-      }
       if(name==='leaderboard'&&app.mp?.online){
         app.mp.client.fetchLeaderboard().then(list=>{
           app.mp.globalTimes=list

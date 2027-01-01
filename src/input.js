@@ -54,6 +54,14 @@ export class Input {
       }
       return null
     }
+    const isRebound=act=>Boolean(app.prefs?.keybinds&&DEFAULT_KEYBINDS[act]&&app.prefs.keybinds[act]&&app.prefs.keybinds[act]!==DEFAULT_KEYBINDS[act])
+    const defaultAction=code=>{
+      const dir=directions[code]
+      if(dir&&!isRebound(dir))return {type:'dir',act:dir}
+      const cmd=commands[code]
+      if(cmd&&!isRebound(cmd))return {type:'cmd',act:cmd}
+      return null
+    }
     addEventListener('keydown',e=>{
       if(this.rebinding){
         e.preventDefault();e.stopPropagation()
@@ -65,8 +73,9 @@ export class Input {
       this.controller=false
       const code=e.code
       const custom=resolveAction(code)
-      const isDir=Boolean(directions[code]||(custom&&['left','right','throttle','brake','hand','lookLeft','lookRight','back'].includes(custom)))
-      const isCmd=Boolean(commands[code]||(custom&&['recover','camera','engine','spoiler','engineMode','pause'].includes(custom)))
+      const def=defaultAction(code)
+      const isDir=Boolean((custom&&['left','right','throttle','brake','hand','lookLeft','lookRight','back'].includes(custom))||def?.type==='dir')
+      const isCmd=Boolean((custom&&['recover','camera','engine','spoiler','engineMode','pause'].includes(custom))||def?.type==='cmd')
       if(!(isDir||isCmd||menuKeys.has(code)&&app.menu.page))return
       e.preventDefault()
       if(!e.repeat)unlock()
@@ -75,7 +84,7 @@ export class Input {
       }else if(isDir){
         this.keys.add(code)
       }else if(!e.repeat){
-        app.action(custom&&isCmd?custom:commands[code])
+        app.action(custom&&isCmd?custom:def?.act)
       }
     })
     addEventListener('keyup',e=>this.keys.delete(e.code))
@@ -100,7 +109,10 @@ export class Input {
     this.feedback.stop()
     this.keys.clear()
     this.deck.clear()
-    this.values.turn=this.values.throttle=this.values.brake=this.values.hand=this.values.look=this.values.back=0
+    this.boostHold=false
+    this.boostLatched=false
+    this.boostKeyDown=false
+    this.values.turn=this.values.throttle=this.values.brake=this.values.hand=this.values.look=this.values.back=this.values.boost=0
   }
   read(){
     const {app,values:v}=this
@@ -143,25 +155,29 @@ export class Input {
         v.hand=val(0)
         v.look=deadZone(p.axes[2]||0)
         v.back=(!app.prefs.gearbox&&val(5)>.49)||(p.axes[3]||0)>.69?1:0
-        if(v.throttle||v.brake||v.hand||v.look||v.back||Math.abs(v.turn)>.12)this.controller=true
+        this.padBoost=val(11)>.52||(!app.prefs.gearbox&&val(4)>.52)
+        if(v.throttle||v.brake||v.hand||v.look||v.back||this.padBoost||Math.abs(v.turn)>.12)this.controller=true
         if((v.throttle||v.brake)&&!app.audio.ac)app.audio.start()
       }
       break
     }
+    if(!this.pad)this.padBoost=false
     this.feedback.attach(app.prefs.vibration&&this.controller&&!app.menu.page?this.pad:null)
     const kb=app.prefs?.keybinds
     for(const code of this.keys){
       let mapped=null
       if(kb)for(const act in kb)if(kb[act]===code){mapped=act;break}
-      apply(mapped||directions[code])
+      const def=directions[code]
+      const validDef=def&&!(kb&&DEFAULT_KEYBINDS[def]&&kb[def]&&kb[def]!==DEFAULT_KEYBINDS[def])?def:null
+      apply(mapped||validDef)
     }
     this.deck.read(v)
     v.turn=clamp(v.turn,-1,1)
     v.look=clamp(v.look,-1,1)
-    const shiftDown=this.keys.has('ShiftLeft')||this.keys.has('ShiftRight')
+    const shiftDown=this.keys.has('ShiftLeft')||this.keys.has('ShiftRight')||Boolean(this.padBoost)
     if(app.prefs?.nitroMode===1){
       if(shiftDown&&!this.boostKeyDown)this.boostLatched=!this.boostLatched
-      if((app.state?.boostCharge??1)<=.03)this.boostLatched=false
+      if((app.state?.boostCharge??1)<=.03||app.state?.wrecked)this.boostLatched=false
       this.boostKeyDown=shiftDown
       v.boost=this.boostLatched?1:0
     }else{

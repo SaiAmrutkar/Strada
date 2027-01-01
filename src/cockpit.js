@@ -564,7 +564,6 @@ const cabin=/*glsl*/`
     else if(m==58){base=vec3(.728,.584,.387);metal=.752;spec=.724;smoothness=.728;grain=.24;}
     else if(m==59){base=classic?vec3(.486,.248,.117):vec3(.553,.322,.167);}
     else if(m==60){base=track?vec3(.527,.076,.031):classic?vec3(.438,.271,.118):vec3(.656,.414,.184);spec=.114;smoothness=.647;}
-    if(leather&&m!=47&&interiorTrim.w>0.01)base=mix(base,interiorTrim.rgb,interiorTrim.w);
     else if(m==61||m==62){
       vec3 ink=m==62?vec3(1.,.199,.068):classic?vec3(.954,.86,.682):vec3(.939,.923,.852);
       // The selected R/N/D letter on the tunnel is coupled to the
@@ -590,6 +589,7 @@ const cabin=/*glsl*/`
     else if(m==79){base=vec3(.746,.719,.685);metal=.884;spec=.69;smoothness=.748;grain=.161;}
     else if(m==80){base=vec3(.14,.138,.136);grain=.896;}
     else base=vec3(.21);
+    if(leather&&m!=47&&interiorTrim.w>0.01)base=mix(base,interiorTrim.rgb,interiorTrim.w);
     if(surface==40||surface==41){
       base=vec3(.104,.112,.119);spec=.092;smoothness=.493;grain=.13;
     }

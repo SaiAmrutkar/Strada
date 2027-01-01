@@ -379,93 +379,87 @@ export class Renderer {
     const target=car.shell||car
     const u=this.u
     const plateVal=String(s.plateText||'STRADA').toUpperCase().trim().slice(0,8)
-    const isCustom=plateVal&&plateVal!=='STRADA'
-    // 1) Keep 100% authentic OG baked plate when default; show realistic shaded custom plate only when edited!
-    if(!isCustom){
-      if(this.plateMesh)this.plateMesh.visible=false
-      this.plateText=plateVal
-    }else if(this.plateText!==plateVal||this.plateCar!==id||!this.plateMesh?.visible){
-      if(!this.plateMesh){
-        const cv=document.createElement('canvas')
-        cv.width=1024;cv.height=224
-        this.plateCanvas=cv
-        this.plateTex=new T.CanvasTexture(cv)
-        this.plateTex.colorSpace=T.SRGBColorSpace
-        this.plateTex.minFilter=T.LinearMipmapLinearFilter
-        this.plateTex.magFilter=T.LinearFilter
-        this.plateTex.anisotropy=Math.min(8,this.r.capabilities.getMaxAnisotropy?.()||1)
-        const geo=new T.PlaneGeometry(.528,.126)
-        const mat=new T.MeshBasicMaterial({map:this.plateTex,color:0xc8ccd0,depthWrite:true,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4})
-        this.plateMesh=new T.Mesh(geo,mat)
-        this.plateMesh.renderOrder=3
-        this.plateMesh.name='Custom License Plate'
-        target.add(this.plateMesh)
-      }else if(this.plateMesh.parent!==target){
-        target.add(this.plateMesh)
+    const isCustom=Boolean(plateVal&&plateVal!=='STRADA')
+    // Exact measured rear plate UV boxes from public/models/{0,1,2}.car
+    const plateBoxes=[
+      [.3345, .4435, 2.250], // Corsa 6S
+      [.3525, .4591, 2.320], // Falco R
+      [.2895, .3985, 2.150], // Strale 82
+    ]
+    const pb=car.params?.plateBounds
+    if(pb){
+      const [y0,y1,z0]=plateBoxes[id]||plateBoxes[0]
+      if(!isCustom){
+        pb.value.set(y0,y1,z0,0)
+        this.plateText=plateVal
+      }else{
+        if(this.plateText!==plateVal||!this.plateTex){
+          if(!this.plateCanvas){
+            const cv=document.createElement('canvas')
+            cv.width=1024;cv.height=224
+            this.plateCanvas=cv
+            this.plateTex=new T.CanvasTexture(cv)
+            this.plateTex.colorSpace=T.SRGBColorSpace
+            this.plateTex.minFilter=T.LinearMipmapLinearFilter
+            this.plateTex.magFilter=T.LinearFilter
+            this.plateTex.anisotropy=Math.min(8,this.r.capabilities.getMaxAnisotropy?.()||1)
+          }
+          const cv=this.plateCanvas,ctx=cv.getContext('2d')
+          // Authentic Italian stamped aluminum plate (rendered directly inside car PBR shader!)
+          const bg=ctx.createLinearGradient(0,0,0,224)
+          bg.addColorStop(0,'#d4d1c7')
+          bg.addColorStop(0.5,'#e7e4db')
+          bg.addColorStop(1,'#cbc7bd')
+          ctx.fillStyle=bg;ctx.fillRect(0,0,1024,224)
+          // EU blue side bands matching real plate geometry
+          const band=ctx.createLinearGradient(0,0,0,224)
+          band.addColorStop(0,'#0e3b94');band.addColorStop(0.5,'#1144aa');band.addColorStop(1,'#0b317a')
+          ctx.fillStyle=band;ctx.fillRect(0,0,108,224);ctx.fillRect(916,0,108,224)
+          ctx.fillStyle='#e5b82e'
+          for(let i=0;i<12;i++){
+            const ang=i*Math.PI/6
+            ctx.beginPath();ctx.arc(54+Math.cos(ang)*23,66+Math.sin(ang)*23,3.2,0,Math.PI*2);ctx.fill()
+          }
+          ctx.fillStyle='#eef2f7';ctx.font='700 42px Bahnschrift, Arial, sans-serif'
+          ctx.textAlign='center';ctx.textBaseline='middle'
+          ctx.fillText('I',54,160)
+          ctx.font='700 28px Bahnschrift, Arial, sans-serif'
+          ctx.fillText('IT',970,160)
+          // Subtle inner rim shadow (real 3D car bezel wraps outside!)
+          ctx.strokeStyle='rgba(10,14,18,0.42)';ctx.lineWidth=6;ctx.strokeRect(3,3,1018,218)
+          // Crisp embossed stamped lettering (subtle bevel highlight + matte black ink)
+          ctx.font='800 132px Bahnschrift, "Arial Narrow", Arial, sans-serif'
+          ctx.fillStyle='rgba(255,255,255,0.45)';ctx.fillText(plateVal,512,121,760)
+          ctx.fillStyle='#101317';ctx.fillText(plateVal,512,117,760)
+          this.plateTex.needsUpdate=true
+          this.plateText=plateVal
+        }
+        car.params.plateTex.value=this.plateTex
+        pb.value.set(y0,y1,z0,1)
       }
-      this.plateMesh.visible=true
-      const slots=[
-        [0, .401, 2.283, -.04], // Corsa 6S
-        [0, .405, 2.354, -.04], // Falco R
-        [0, .356, 2.195, -.03], // Strale 82
-      ]
-      const [px,py,pz,rx]=slots[id]||slots[0]
-      this.plateMesh.position.set(px,py,pz)
-      this.plateMesh.rotation.set(rx,0,0)
-      const cv=this.plateCanvas,ctx=cv.getContext('2d')
-      // Realistic brushed aluminum plate with trunk-overhang shadow at top
-      const bg=ctx.createLinearGradient(0,0,0,224)
-      bg.addColorStop(0,'#9ea4aa')
-      bg.addColorStop(0.24,'#c9ced2')
-      bg.addColorStop(0.52,'#d4d8dc')
-      bg.addColorStop(0.88,'#aeb4ba')
-      bg.addColorStop(1,'#858b92')
-      ctx.fillStyle=bg;ctx.fillRect(0,0,1024,224)
-      // Recessed EU side bands with overhang darkening
-      const band=ctx.createLinearGradient(0,0,0,224)
-      band.addColorStop(0,'#092154');band.addColorStop(0.35,'#0e3788');band.addColorStop(1,'#081e4a')
-      ctx.fillStyle=band;ctx.fillRect(0,0,112,224);ctx.fillRect(912,0,112,224)
-      ctx.fillStyle='#cfa82f'
-      for(let i=0;i<12;i++){
-        const ang=i*Math.PI/6
-        ctx.beginPath();ctx.arc(56+Math.cos(ang)*24,68+Math.sin(ang)*24,3.1,0,Math.PI*2);ctx.fill()
-      }
-      ctx.fillStyle='#dde2e8';ctx.font='700 40px Bahnschrift, Arial, sans-serif'
-      ctx.textAlign='center';ctx.textBaseline='middle'
-      ctx.fillText('I',56,162)
-      ctx.font='700 28px Bahnschrift, Arial, sans-serif'
-      ctx.fillText('IT',968,162)
-      // Subtle recessed black bezel + inner shadow
-      ctx.strokeStyle='#0d1013';ctx.lineWidth=16;ctx.strokeRect(8,8,1008,208)
-      // Embossed drop shadow behind letters so plate reads stamped, not pasted
-      ctx.font='800 128px Bahnschrift, "Arial Narrow", Arial, sans-serif'
-      ctx.fillStyle='rgba(255,255,255,0.28)';ctx.fillText(plateVal,512,122,740)
-      ctx.fillStyle='#14181d';ctx.fillText(plateVal,512,118,740)
-      this.plateTex.needsUpdate=true
-      this.plateText=plateVal
-      this.plateCar=id
-    }
-    if(this.plateMesh?.visible){
-      const shade=Math.max(.32,.88-.42*(u.under?.value||0)-.28*(u.dusk?.value||0)-.14*(u.rainCloud?.value||0))
-      this.plateMesh.material.color.setRGB(shade*.93,shade*.94,shade*.96)
     }
 
-    // 2) LARGE realistic volumetric Mach-diamond Nitro afterburners + wet-asphalt light bounce!
+    // 2) Properly tapered volumetric Mach-diamond Nitro afterburners (Layer 2 = no black shadows!)
     if(!this.boostRig){
       const rig=new T.Group()
       rig.name='Volumetric Nitro Jets'
-      // Large full-pipe roaring plume (matches real exhaust tip width!)
-      const plumeGeo=new T.CylinderGeometry(.095,.25,2.95,16,24,true)
-      plumeGeo.translate(0,1.475,0)
+      // Fixed CylinderGeometry(rTop, rBottom, h): nozzle at z=0 (uv.y=0) is tight rBottom,
+      // tapering cleanly to razor tip rTop at z=+h (uv.y=1)!
+      const plumeGeo=new T.CylinderGeometry(.012,.058,1.95,18,28,true)
+      plumeGeo.translate(0,.975,0)
       plumeGeo.rotateX(Math.PI/2)
-      // Bright incandescent inner Mach-shock spear
-      const innerGeo=new T.CylinderGeometry(.065,.01,1.72,14,18,true)
-      innerGeo.translate(0,.86,0)
+      // Tight incandescent inner Mach-shock spear
+      const innerGeo=new T.CylinderGeometry(.004,.036,1.18,14,20,true)
+      innerGeo.translate(0,.59,0)
       innerGeo.rotateX(Math.PI/2)
-      // Ground reflection bounce quad directly under rear bumper onto wet tarmac
-      const bounceGeo=new T.PlaneGeometry(3.0,4.2)
+      // Hot radial flare disc right at the exhaust bore mouth
+      const glowGeo=new T.CircleGeometry(.074,18)
+      glowGeo.translate(0,0,.018)
+      // Road-aligned wet-asphalt reflection bounce quad (parented to car, NOT car.shell!)
+      const bounceGeo=new T.PlaneGeometry(2.6,3.4)
       bounceGeo.rotateX(-Math.PI/2)
-      bounceGeo.translate(0,.035,3.7)
+      bounceGeo.translate(0,.028,3.45)
+
       const uniforms={
         uTime:{value:0},
         uFade:{value:0},
@@ -486,10 +480,15 @@ export class Renderer {
             vUv = uv;
             float t = uv.y;
             vec3 p = position;
-            float turb = sin(t * 22.0 - uTime * 54.0 + p.x * 14.0) * t * 0.042;
-            p.x += turb;
-            p.y += cos(t * 19.0 - uTime * 46.0 + p.z * 7.0) * t * 0.032;
-            p.z *= mix(0.2, 1.0 + 0.09 * sin(uTime * 68.0), uFade);
+            // Natural supersonic exhaust expansion barrel just outside the nozzle, then smooth taper
+            float expand = 1.0 + 0.34 * sin(min(1.0, t * 2.4) * 3.14159265) * (1.0 - t * 0.5);
+            float taper = mix(1.0, 0.22, smoothstep(0.55, 1.0, t));
+            p.xy *= expand * taper;
+            // Fluid living gas flutter increasing along tail
+            float swirl = vUv.x * 6.2831853;
+            p.x += sin(t * 20.0 - uTime * 48.0 + swirl) * t * 0.022;
+            p.y += cos(t * 17.0 - uTime * 42.0 + swirl) * t * 0.018;
+            p.z *= mix(0.28, 1.0 + 0.08 * sin(uTime * 64.0), uFade);
             gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
           }
         `,
@@ -499,18 +498,76 @@ export class Renderer {
           varying vec2 vUv;
           void main(){
             float t = vUv.y;
-            float mach = pow(0.5 + 0.5 * cos(t * 30.0 - uTime * 42.0), 3.6) * (1.0 - t);
-            float flicker = 0.86 + 0.14 * sin(uTime * 88.0 + t * 14.0);
-            float head = smoothstep(0.0, 0.04, t);
-            float tail = pow(max(0.0, 1.0 - t), 1.45);
-            // Smooth 3-stop flame gradient: blazing ORANGE -> electric BLUE -> vibrant PURPLE
-            vec3 col = t < 0.42
-              ? mix(uColA, uColMid, smoothstep(0.04, 0.42, t))
-              : mix(uColMid, uColB, smoothstep(0.42, 0.85, t));
-            col = mix(col, vec3(1.0, 0.96, 0.82), mach * 0.78 + (1.0 - smoothstep(0.0, 0.12, t)) * 0.85);
-            float alpha = head * tail * flicker * uFade * (0.5 + 0.52 * mach);
+            float ang = vUv.x * 6.2831853;
+            // Animated swirling gas turbulence + subtle Mach diamond bands
+            float flow = 0.72 + 0.28 * sin(t * 18.0 - uTime * 44.0 + sin(ang * 3.0 + t * 8.0) * 1.4);
+            float mach = pow(0.5 + 0.5 * cos(t * 28.0 - uTime * 38.0), 4.5) * (1.0 - t);
+            float head = smoothstep(0.0, 0.05, t);
+            float tail = pow(max(0.0, 1.0 - t), 1.65);
+            // Smooth 3-stop flame gradient: ORANGE mouth -> BLUE mid -> PURPLE wispy tail
+            vec3 col = t < 0.36
+              ? mix(uColA, uColMid, smoothstep(0.04, 0.36, t))
+              : mix(uColMid, uColB, smoothstep(0.36, 0.86, t));
+            col = mix(col, vec3(1.0, 0.96, 0.88), mach * 0.65 + (1.0 - smoothstep(0.0, 0.11, t)) * 0.72);
+            float alpha = head * tail * flow * uFade * (0.48 + 0.42 * mach);
             if(alpha < 0.008) discard;
-            gl_FragColor = vec4(col * (1.05 + 0.9 * (1.0 - t)), alpha);
+            gl_FragColor = vec4(col * (1.0 + 0.85 * (1.0 - t)), alpha);
+          }
+        `,
+      })
+      const coreMat=new T.ShaderMaterial({
+        uniforms,
+        transparent:true,
+        depthWrite:false,
+        blending:T.AdditiveBlending,
+        side:T.DoubleSide,
+        vertexShader:`
+          uniform float uTime, uFade;
+          varying vec2 vUv;
+          void main(){
+            vUv = uv;
+            float t = uv.y;
+            vec3 p = position;
+            p.z *= mix(0.25, 1.0 + 0.07 * sin(uTime * 74.0), uFade);
+            p.xy *= 1.0 + 0.15 * sin(t * 24.0 - uTime * 56.0) * (1.0 - t);
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+          }
+        `,
+        fragmentShader:`
+          uniform float uTime, uFade;
+          uniform vec3 uColA, uColMid;
+          varying vec2 vUv;
+          void main(){
+            float t = vUv.y;
+            float diamonds = pow(0.5 + 0.5 * cos(t * 32.0 - uTime * 42.0), 6.0);
+            float head = smoothstep(0.0, 0.03, t);
+            float tail = pow(max(0.0, 1.0 - t), 1.9);
+            vec3 col = mix(vec3(1.0, 0.97, 0.9), mix(uColA, uColMid, smoothstep(0.15, 0.85, t)), smoothstep(0.05, 0.65, t));
+            col += vec3(1.0, 0.96, 0.84) * diamonds * 0.6;
+            float alpha = head * tail * uFade * (0.62 + 0.35 * diamonds);
+            if(alpha < 0.008) discard;
+            gl_FragColor = vec4(col * 1.45, alpha);
+          }
+        `,
+      })
+      const glowMat=new T.ShaderMaterial({
+        uniforms,
+        transparent:true,
+        depthWrite:false,
+        blending:T.AdditiveBlending,
+        side:T.DoubleSide,
+        vertexShader:`varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+        fragmentShader:`
+          uniform float uFade, uTime;
+          uniform vec3 uColA, uColMid;
+          varying vec2 vUv;
+          void main(){
+            float r = length(vUv - 0.5) * 2.0;
+            float ring = exp(-r * r * 5.2) * (0.9 + 0.1 * sin(uTime * 72.0));
+            vec3 col = mix(vec3(1.0, 0.96, 0.85), mix(uColA, uColMid, smoothstep(0.25, 0.9, r)), smoothstep(0.15, 0.72, r));
+            float a = ring * uFade * 0.82;
+            if(a < 0.006) discard;
+            gl_FragColor = vec4(col * 1.5, a);
           }
         `,
       })
@@ -519,57 +576,75 @@ export class Renderer {
         transparent:true,
         depthWrite:false,
         blending:T.AdditiveBlending,
-        vertexShader:`
-          varying vec2 vUv;
-          void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
-        `,
+        vertexShader:`varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
         fragmentShader:`
           uniform float uFade, uTime;
           uniform vec3 uColA, uColMid, uColB;
           varying vec2 vUv;
           void main(){
-            vec2 d = (vUv - vec2(0.5, 0.25)) * vec2(2.0, 1.55);
-            float r = dot(d, d);
-            float glow = exp(-r * 3.5) * (0.85 + 0.15 * sin(uTime * 52.0));
-            vec3 col = vUv.y < 0.45 ? mix(uColA, uColMid, vUv.y / 0.45) : mix(uColMid, uColB, (vUv.y - 0.45) / 0.55);
-            float a = glow * uFade * 0.38;
+            // PlaneGeometry(-PI/2) puts vUv.y=1 at car rear and vUv.y=0 behind car; flip so t=0 is right at pipes!
+            float t = 1.0 - vUv.y;
+            vec2 d = vec2((vUv.x - 0.5) * 2.15, (t - 0.24) * 1.9);
+            float glow = exp(-dot(d, d) * 3.8) * (0.86 + 0.14 * sin(uTime * 54.0));
+            vec3 col = t < 0.42 ? mix(uColA, uColMid, t / 0.42) : mix(uColMid, uColB, (t - 0.42) / 0.58);
+            float a = glow * uFade * 0.34;
             if(a < 0.004) discard;
             gl_FragColor = vec4(col, a);
           }
         `,
       })
+      // Support up to 4 real exhaust pipes (Strale 82 has quad pipes!)
       const nozzles=[]
-      for(let side=0;side<2;side++){
+      for(let i=0;i<4;i++){
         const g=new T.Group()
         const outer=new T.Mesh(plumeGeo,outerMat)
-        const inner=new T.Mesh(innerGeo,outerMat)
-        inner.scale.set(1.0,1.0,1.0)
-        g.add(outer,inner)
+        const inner=new T.Mesh(innerGeo,coreMat)
+        const disc=new T.Mesh(glowGeo,glowMat)
+        outer.castShadow=inner.castShadow=disc.castShadow=false
+        g.add(outer,inner,disc)
         g.frustumCulled=false
         rig.add(g)
         nozzles.push(g)
       }
+      rig.traverse(o=>{o.layers.set(2);o.castShadow=false})
       const bounce=new T.Mesh(bounceGeo,bounceMat)
       bounce.frustumCulled=false
-      rig.add(bounce)
-      rig.visible=false
-      this.boostRig={rig,nozzles,uniforms,fade:0,lastT:0}
+      bounce.layers.set(2)
+      bounce.castShadow=false
+      bounce.visible=false
+      this.boostRig={rig,bounce,nozzles,uniforms,fade:0,lastT:0}
       target.add(rig)
+      car.add(bounce)
     }else if(this.boostRig.rig.parent!==target){
       target.add(this.boostRig.rig)
+      car.add(this.boostRig.bounce)
+      this.boostRig.fade=0
+      this.boostRig.lastT=0
     }
 
     const br=this.boostRig
-    const pipes=[
-      [-.544,.207,2.248, .544,.207,2.248],
-      [-.484,.432,2.361, .484,.432,2.361],
-      [-.518,.195,2.176, .518,.195,2.176],
-    ][id]||[-.544,.207,2.248, .544,.207,2.248]
-    br.nozzles[0].position.set(pipes[0],pipes[1],pipes[2])
-    br.nozzles[1].position.set(pipes[3],pipes[4],pipes[5])
+    // Exact verified pipe coordinates from art/coachwork.py & public/models/{0,1,2}.car
+    const pipeSets=[
+      // Car 0 (Corsa 6S): wide oval twin bezels
+      [[-.544,.207,2.256,1.35,.88,1],[.544,.207,2.256,1.35,.88,1]],
+      // Car 1 (Falco R): high rear twin pipes (was 4.2 cm too low!)
+      [[-.484,.474,2.364,1.12,1.02,1],[.484,.474,2.364,1.12,1.02,1]],
+      // Car 2 (Strale 82): QUAD round tailpipes!
+      [[-.577,.195,2.176,.74,.74,.86],[-.459,.195,2.181,.74,.74,.86],[.459,.195,2.181,.74,.74,.86],[.577,.195,2.176,.74,.74,.86]],
+    ]
+    const set=pipeSets[id]||pipeSets[0]
+    for(let i=0;i<br.nozzles.length;i++){
+      const g=br.nozzles[i],cfg=set[i]
+      if(!cfg){g.visible=false;continue}
+      g.visible=true
+      g.position.set(cfg[0],cfg[1],cfg[2])
+      g.scale.set(cfg[3],cfg[4],cfg[5])
+    }
 
     const nowT=s.time||0
-    const dt=br.lastT>0?Math.min(.05,Math.max(0,nowT-br.lastT)):.016
+    const rawDt=nowT-br.lastT
+    const dt=rawDt>=0&&rawDt<1?Math.min(.05,rawDt):.016
+    if(rawDt<0)br.fade=0
     br.lastT=nowT
     const pop=s.shift>0&&s.vel>10&&!s.wrecked
     const targetFade=s.boostActive?1:pop?.45:0
@@ -577,8 +652,10 @@ export class Renderer {
     br.fade+=(targetFade-br.fade)*(1-Math.exp(-dt*rate))
     if(br.fade<.005&&targetFade===0)br.fade=0
 
-    br.rig.visible=br.fade>.005
-    if(br.rig.visible){
+    const on=br.fade>.005
+    br.rig.visible=on
+    br.bounce.visible=on
+    if(on){
       br.uniforms.uTime.value=nowT
       br.uniforms.uFade.value=br.fade
       const palettes=[

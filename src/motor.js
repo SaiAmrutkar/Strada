@@ -86,6 +86,8 @@ uniform vec4 mirrorLamps;
 uniform vec4 coatState;
 uniform float surfaceTag;
 uniform vec3 sillState;
+uniform sampler2D plateTex;
+uniform vec4 plateBounds;
 #endif
 varying vec3 vLocal,vWorld,vNormal,vFace;
 varying vec2 vFinish;
@@ -147,6 +149,18 @@ void main(){
   }
 #endif
   float matte=float(m==3||m==6||m==11||m==12||m>=18);
+#ifndef LITE
+  // Replace rear license plate pixels directly inside the car's PBR shader
+  // so custom plates conform to the exact curved bumper, keep real 3D screws,
+  // deform on crashes, and receive true sun/rain/fog/tunnel lighting!
+  bool onCustomPlate=plateBounds.w>.5&&vLocal.z>plateBounds.z&&abs(vLocal.x)<=.2545
+    &&vLocal.y>=plateBounds.x&&vLocal.y<=plateBounds.y&&(m==3||m==11||m==12||m==13);
+  if(onCustomPlate){
+    vec2 pUv=vec2((vLocal.x+.255)/.51,(vLocal.y-plateBounds.x)/(plateBounds.y-plateBounds.x));
+    base=texture2D(plateTex,pUv).rgb;
+    matte=.38;metal=.14;clear=.30;
+  }
+#endif
   float shade=surfaceLight(P,N);
   vec3 H=normalize(V+sun);
   float sparkle=0.,drip=0.,film=0.,streak=0.;
@@ -334,7 +348,11 @@ void main(){
 #endif
   color*=interiorShade;
   if(m==4||m==5)color+=ambient*.147*occ*(1.-max(vWheel.x,0.)*.83);
+#ifndef LITE
+  if(m==11||onCustomPlate)color+=base*(onCustomPlate?.14:.224)*occ;
+#else
   if(m==11)color+=base*.224*occ;
+#endif
   if(vHeat>.0001){
     float patina=.943+.057*cos(length(vLocal.yz)*989.);
     float t=vHeat*patina;
@@ -396,6 +414,10 @@ export class Motor extends T.Group{
       uniforms.surfaceTag={value:.04}
       uniforms.coatState={value:new T.Vector4(.85,.044,.044,.174)}
       uniforms.sillState={value:new T.Vector3(.018,.018,0)}
+      const blank=new T.DataTexture(new Uint8Array([255,255,255,255]),1,1)
+      blank.needsUpdate=true
+      uniforms.plateTex={value:blank}
+      uniforms.plateBounds={value:new T.Vector4(.3345,.4435,2.25,0)}
       this.updateCabin=attachCabin(uniforms,data.id)
     }
     this.updateRolling=attachRolling(this)
