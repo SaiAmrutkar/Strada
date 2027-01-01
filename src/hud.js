@@ -77,10 +77,8 @@ export class HUD{
       <strong id="duoCount" hidden aria-live="polite"></strong>
       <div id="mpTags" hidden aria-hidden="true"></div>
       <button id="mpBar" data-do="multiplayer" hidden aria-label="Multiplayer menu"></button>
-      <div id="hudActions" class="hudActions" aria-label="Active aero and boost">
-        <button id="hudBoost" class="hudIconCtrl boost" type="button" aria-label="Nitro Boost" title="Nitro Boost · Shift"><i id="boostFill"></i>`+icon('nitro',18)+`</button>
-        <button id="hudSpoiler" class="hudIconCtrl wing" data-do="spoiler" aria-label="Toggle rear wing mode" title="Rear Wing · J">`+icon('wing',18)+`<span id="wingLbl" hidden>AUTO</span></button>
-      </div>
+      <button id="hudSpoiler" class="hudIconCtrl wing sideLeft" data-do="spoiler" aria-label="Toggle rear wing mode" title="Rear Wing · J">`+icon('wing',22)+`<span id="wingLbl" hidden>AUTO</span></button>
+      <button id="hudBoost" class="hudIconCtrl boost sideRight" type="button" aria-label="Nitro Boost" title="Nitro Boost · Shift"><i id="boostFill"></i>`+icon('nitro',24)+`</button>
       <div id="driftHud" class="driftHud" hidden aria-live="polite"><small>DRIFT</small><strong id="driftScore">0</strong></div>
       <button class="signal" id="signal" aria-live="polite" data-do="recover" hidden disabled></button>
       `+touchLayout()
@@ -94,6 +92,7 @@ export class HUD{
     this.mapFrame=hud.querySelector('.navigator')
     hud.querySelectorAll('button[data-do]').forEach(b=>b.onclick=()=>{onAction(b.dataset.do);b.blur()})
     const toggleMap=()=>{const fm=$('fullMap');if(fm){fm.hidden=!fm.hidden;this.nextMap=0}}
+    this.toggleFullMap=toggleMap
     this.mapFrame?.addEventListener('click',toggleMap)
     $('closeFullMap')?.addEventListener('click',e=>{e.stopPropagation();const fm=$('fullMap');if(fm)fm.hidden=true})
   }
@@ -105,7 +104,11 @@ export class HUD{
     $('paddles').hidden=!p.gearbox
     const wingLbl=$('wingLbl'),wingBtn=$('hudSpoiler')
     if(wingLbl)wingLbl.textContent=['AUTO','LOW','HIGH'][p.spoiler||0]
-    if(wingBtn)wingBtn.classList.toggle('high',(p.spoiler||0)===2)
+    if(wingBtn){
+      wingBtn.classList.toggle('high',(p.spoiler||0)===2)
+      wingBtn.classList.toggle('low',(p.spoiler||0)===1)
+      wingBtn.title='Rear Wing: '+['Auto','Low Drag','High Downforce'][p.spoiler||0]+' · J'
+    }
     setTouch(this.root,p)
     this.imperial=p.imperial
     this.compact=p.layout===1

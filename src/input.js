@@ -5,7 +5,7 @@ import {Feedback} from './feedback.js'
 const commands={
   Escape:'pause',KeyP:'photo',KeyH:'hud',KeyC:'camera',KeyV:'pilot',
   KeyM:'sound',KeyN:'next',KeyF:'full',KeyR:'recover',KeyX:'upshift',KeyZ:'downshift',
-  KeyI:'engine',KeyJ:'spoiler',KeyK:'engineMode'
+  KeyI:'engine',KeyJ:'spoiler',KeyK:'engineMode',Tab:'fullMap'
 }
 const directions={
   ArrowLeft:'left',ArrowRight:'right',ArrowUp:'throttle',ArrowDown:'brake',

@@ -385,6 +385,7 @@ export class Strada {
       this.applyPrefs()
       this.hud.toast('Engine · '+ENGINE_MODES[p.engineMode],1.4)
     }
+    if(name==='fullMap'){this.hud.toggleFullMap?.();return}
     if(name==='hud'){
       this.hideHud=!this.hideHud
       this.hud.root.hidden=this.hideHud

@@ -17,12 +17,12 @@ export const INTERIOR_TRIMS = ['Classic Black', 'Saddle Tan', 'Carbon Slate', 'A
 export const SPOILER_MODES = ['Auto', 'Low Drag', 'High Downforce']
 export const ENGINE_MODES = ['Eco', 'Sport', 'Race']
 export const NITRO_FLAMES = [
-  { name: 'Purple & Gold', core: 0xffe047, outer: 0x9b4dff, css: 'linear-gradient(90deg,#ffe047,#9b4dff)' },
-  { name: 'Electric Cyan', core: 0x62f7ff, outer: 0x1a78ff, css: '#38e8ff' },
-  { name: 'Blazing Amber', core: 0xffe478, outer: 0xff4514, css: '#ffae24' },
-  { name: 'Plasma Violet', core: 0xf28cff, outer: 0x5c3aff, css: '#d066ff' },
-  { name: 'Emerald Surge', core: 0x8dffb8, outer: 0x00b8d4, css: '#3cf09e' },
-  { name: 'Rainbow Drift', core: 0xffffff, outer: 0xff44cc, css: 'linear-gradient(90deg,#ff4d6d,#ffcf48,#4effa3,#38e8ff,#c77dff)' },
+  { name: 'Purple · Blue · Orange', core: 0xff8c1a, mid: 0x2f88ff, outer: 0xa03bff, css: 'linear-gradient(90deg,#ff8c1a,#2f88ff,#a03bff)' },
+  { name: 'Purple & Gold',          core: 0xffe047, mid: 0xc26bff, outer: 0x7b2fff, css: 'linear-gradient(90deg,#ffe047,#9b4dff)' },
+  { name: 'Electric Cyan',          core: 0xffffff, mid: 0x38f3ff, outer: 0x1a5cff, css: 'linear-gradient(90deg,#fff,#38f3ff,#1a5cff)' },
+  { name: 'Blazing Amber',          core: 0xfff08a, mid: 0xff8a1c, outer: 0xe62e1e, css: 'linear-gradient(90deg,#fff08a,#ff8a1c,#e62e1e)' },
+  { name: 'Emerald Surge',          core: 0xc8ffdf, mid: 0x2ee69a, outer: 0x0088cc, css: 'linear-gradient(90deg,#c8ffdf,#2ee69a,#0088cc)' },
+  { name: 'Rainbow Drift',          core: 0xffffff, mid: 0x38e8ff, outer: 0xff44cc, css: 'linear-gradient(90deg,#ff4d6d,#ffcf48,#4effa3,#38e8ff,#c77dff)' },
 ]
 
 export const ACHIEVEMENTS = [

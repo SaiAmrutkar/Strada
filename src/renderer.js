@@ -454,23 +454,24 @@ export class Renderer {
     if(!this.boostRig){
       const rig=new T.Group()
       rig.name='Volumetric Nitro Jets'
-      // Tapered outer jet cylinder (long 2.65m roaring boost plume!)
-      const plumeGeo=new T.CylinderGeometry(.06,.19,2.65,16,24,true)
-      plumeGeo.translate(0,1.325,0)
+      // Large full-pipe roaring plume (matches real exhaust tip width!)
+      const plumeGeo=new T.CylinderGeometry(.095,.25,2.95,16,24,true)
+      plumeGeo.translate(0,1.475,0)
       plumeGeo.rotateX(Math.PI/2)
-      // Tight white-hot inner Mach-shock spear
-      const innerGeo=new T.CylinderGeometry(.045,.006,1.45,14,18,true)
-      innerGeo.translate(0,.725,0)
+      // Bright incandescent inner Mach-shock spear
+      const innerGeo=new T.CylinderGeometry(.065,.01,1.72,14,18,true)
+      innerGeo.translate(0,.86,0)
       innerGeo.rotateX(Math.PI/2)
       // Ground reflection bounce quad directly under rear bumper onto wet tarmac
-      const bounceGeo=new T.PlaneGeometry(2.6,3.8)
+      const bounceGeo=new T.PlaneGeometry(3.0,4.2)
       bounceGeo.rotateX(-Math.PI/2)
-      bounceGeo.translate(0,.035,3.55)
+      bounceGeo.translate(0,.035,3.7)
       const uniforms={
         uTime:{value:0},
         uFade:{value:0},
-        uColA:{value:new T.Color(0xffe047)}, // molten yellow-gold core
-        uColB:{value:new T.Color(0x9b4dff)}, // electric purple plasma outer
+        uColA:{value:new T.Color(0xff8c1a)}, // blazing orange nozzle core
+        uColMid:{value:new T.Color(0x2f88ff)}, // electric blue plasma mid
+        uColB:{value:new T.Color(0xa03bff)}, // deep vibrant purple tail
       }
       const outerMat=new T.ShaderMaterial({
         uniforms,
@@ -485,30 +486,31 @@ export class Renderer {
             vUv = uv;
             float t = uv.y;
             vec3 p = position;
-            // Subtle high-velocity turbulence (like roaring jet exhaust, NOT floppy flat paper)
-            float turb = sin(t * 24.0 - uTime * 55.0 + p.x * 16.0) * t * 0.032;
+            float turb = sin(t * 22.0 - uTime * 54.0 + p.x * 14.0) * t * 0.042;
             p.x += turb;
-            p.y += cos(t * 20.0 - uTime * 48.0 + p.z * 8.0) * t * 0.025;
-            p.z *= mix(0.18, 1.0 + 0.08 * sin(uTime * 68.0), uFade);
+            p.y += cos(t * 19.0 - uTime * 46.0 + p.z * 7.0) * t * 0.032;
+            p.z *= mix(0.2, 1.0 + 0.09 * sin(uTime * 68.0), uFade);
             gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
           }
         `,
         fragmentShader:`
           uniform float uTime, uFade;
-          uniform vec3 uColA, uColB;
+          uniform vec3 uColA, uColMid, uColB;
           varying vec2 vUv;
           void main(){
             float t = vUv.y;
-            // 5 bright pulsing Mach shock diamonds down the core of the jet!
-            float mach = pow(0.5 + 0.5 * cos(t * 32.0 - uTime * 42.0), 4.0) * (1.0 - t);
+            float mach = pow(0.5 + 0.5 * cos(t * 30.0 - uTime * 42.0), 3.6) * (1.0 - t);
             float flicker = 0.86 + 0.14 * sin(uTime * 88.0 + t * 14.0);
             float head = smoothstep(0.0, 0.04, t);
-            float tail = pow(max(0.0, 1.0 - t), 1.6);
-            vec3 col = mix(uColA, uColB, smoothstep(0.08, 0.62, t));
-            col = mix(col, vec3(1.0, 0.98, 0.9), mach * 0.82 + (1.0 - smoothstep(0.0, 0.14, t)) * 0.85);
-            float alpha = head * tail * flicker * uFade * (0.42 + 0.52 * mach);
+            float tail = pow(max(0.0, 1.0 - t), 1.45);
+            // Smooth 3-stop flame gradient: blazing ORANGE -> electric BLUE -> vibrant PURPLE
+            vec3 col = t < 0.42
+              ? mix(uColA, uColMid, smoothstep(0.04, 0.42, t))
+              : mix(uColMid, uColB, smoothstep(0.42, 0.85, t));
+            col = mix(col, vec3(1.0, 0.96, 0.82), mach * 0.78 + (1.0 - smoothstep(0.0, 0.12, t)) * 0.85);
+            float alpha = head * tail * flicker * uFade * (0.5 + 0.52 * mach);
             if(alpha < 0.008) discard;
-            gl_FragColor = vec4(col * (1.0 + 0.9 * (1.0 - t)), alpha);
+            gl_FragColor = vec4(col * (1.05 + 0.9 * (1.0 - t)), alpha);
           }
         `,
       })
@@ -523,14 +525,14 @@ export class Renderer {
         `,
         fragmentShader:`
           uniform float uFade, uTime;
-          uniform vec3 uColA, uColB;
+          uniform vec3 uColA, uColMid, uColB;
           varying vec2 vUv;
           void main(){
-            vec2 d = (vUv - vec2(0.5, 0.25)) * vec2(2.0, 1.6);
+            vec2 d = (vUv - vec2(0.5, 0.25)) * vec2(2.0, 1.55);
             float r = dot(d, d);
-            float glow = exp(-r * 3.8) * (0.85 + 0.15 * sin(uTime * 52.0));
-            vec3 col = mix(uColA, uColB, smoothstep(0.15, 0.8, vUv.y));
-            float a = glow * uFade * 0.34;
+            float glow = exp(-r * 3.5) * (0.85 + 0.15 * sin(uTime * 52.0));
+            vec3 col = vUv.y < 0.45 ? mix(uColA, uColMid, vUv.y / 0.45) : mix(uColMid, uColB, (vUv.y - 0.45) / 0.55);
+            float a = glow * uFade * 0.38;
             if(a < 0.004) discard;
             gl_FragColor = vec4(col, a);
           }
@@ -580,20 +582,22 @@ export class Renderer {
       br.uniforms.uTime.value=nowT
       br.uniforms.uFade.value=br.fade
       const palettes=[
-        [0xffe047, 0x9b4dff], // Purple & Gold
-        [0x62f7ff, 0x1a78ff], // Electric Cyan
-        [0xffe478, 0xff4514], // Blazing Amber
-        [0xf28cff, 0x5c3aff], // Plasma Violet
-        [0x8dffb8, 0x00b8d4], // Emerald Surge
+        [0xff8c1a, 0x2f88ff, 0xa03bff], // Purple · Blue · Orange (default!)
+        [0xffe047, 0xc26bff, 0x7b2fff], // Purple & Gold
+        [0xffffff, 0x38f3ff, 0x1a5cff], // Electric Cyan
+        [0xfff08a, 0xff8a1c, 0xe62e1e], // Blazing Amber
+        [0xc8ffdf, 0x2ee69a, 0x0088cc], // Emerald Surge
       ]
       const fIdx=s.flameColor||0
       if(fIdx===5){
         const h=(nowT*0.9)%1
-        br.uniforms.uColA.value.setHSL((h+.14)%1,1,.68)
-        br.uniforms.uColB.value.setHSL((h+.62)%1,1,.58)
+        br.uniforms.uColA.value.setHSL(h,1,.68)
+        br.uniforms.uColMid.value.setHSL((h+.33)%1,1,.62)
+        br.uniforms.uColB.value.setHSL((h+.66)%1,1,.58)
       }else{
-        const [a,b]=palettes[fIdx]||palettes[0]
+        const [a,m,b]=palettes[fIdx]||palettes[0]
         br.uniforms.uColA.value.setHex(a)
+        br.uniforms.uColMid.value.setHex(m)
         br.uniforms.uColB.value.setHex(b)
       }
     }

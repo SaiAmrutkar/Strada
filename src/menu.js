@@ -389,7 +389,7 @@ export class Menu {
       body='<div class="stack"><div class="garageCoinBar"><span>STRADA COINS</span><strong>'+prog.data.coins+' ◉</strong></div><div class="kicker">Plate: '+prog.data.plate+'</div><div class="subhead">'+car.name+'</div><div class="detail">'+car.type+'</div>'+
        stats([['Power',Math.round(car.power*prog.engineMult(s.carId))+' hp'],['Grip',Math.round(prog.tyreMult(s.carId)*100)+'%'],['Brakes',Math.round(prog.brakeMult(s.carId)*100)+'%'],['Spoiler',SPOILER_MODES[p.spoiler||0]],['Top speed',Math.round(car.speed*prog.engineMult(s.carId)*(p.imperial?.621371:1))+(p.imperial?' mph':' km/h')]])+
        '<div class="kicker">Performance Tuning (Each Section Lv 0–5)</div>'+upgradeRows+
-       adjust('flame-color','Nitro Flame',NITRO_FLAMES[prog.data.flameColor||0].name,'chequers')+
+       adjust('flame-color','Nitro Flame','<i class="flameSwatch" style="background:'+NITRO_FLAMES[prog.data.flameColor||0].css+'"></i>'+NITRO_FLAMES[prog.data.flameColor||0].name,'chequers')+
        '<div class="kicker">'+colours[paint][0]+'</div><div class="swatches">'+colours.map(([label,hex],i)=>'<button data-action="paint-'+i+'" aria-label="'+label+'" title="'+label+'" class="swatch '+(i===paint?'on':'')+'" style="--color:'+hex+'"></button>').join('')+'</div>'+
        lineup.map((v,i)=>row('car-'+i,v.name,'#0'+(i+1),s.carId===i?icon('check'):'')).join('')+
        row('workshop','Paint, Livery & Wheels','tune',icon('arrow',15))+'</div>'
