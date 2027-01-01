@@ -119,10 +119,20 @@ export function resetWing(s){
 export function stepAero(s,dt){
   const ride=s.ride,height=altitude(s.d)
   ride.ambientC=ambient(s,height,s.lamps)
-  if(s.carId!==0)return
+  const mode=s.spoilerMode||0
+  const density=1.225*(288.15/(ride.ambientC+273.15))*(1-.000118*height)
+  const pressurePa=.5*density*max(0,s.vel)**2
+  const aeroUp=s.aeroMult||1
+  if(s.carId!==0){
+    // Fixed-wing cars (Falco R, Strale 82) still respond realistically to Low Drag vs High Downforce trim!
+    const trimDown=mode===1?-.08:mode===2?.24:0
+    const trimDrag=mode===1?-.055:mode===2?.145:0
+    ride.wingDownN=max(0,pressurePa*trimDown*aeroUp)
+    ride.wingDragN=pressurePa*trimDrag
+    return
+  }
   const autoCruise=smooth(16,40,s.vel)
   const autoPressure=smooth(.55,.95,s.brake)*smooth(19,33,s.vel)
-  const mode=s.spoilerMode||0
   // Actual physical rear wing response follows the player's spoiler mode choice
   const cruise=mode===1?.06:mode===2?1:autoCruise
   const pressure=mode===1?0:autoPressure
@@ -133,13 +143,11 @@ export function stepAero(s,dt){
   if(ride.wingStroke<1e-5)ride.wingStroke=0
   if(ride.wingAttack<1e-5)ride.wingAttack=0
   ride.wingBrake=ride.wingStroke*ride.wingAttack
-  // Additional effective lift/drag areas in m². A steeper trailing edge
-  // raises drag disproportionately as the air brake goes through its arc.
-  const density=1.225*(288.15/(ride.ambientC+273.15))*(1-.000118*height)
-  const pressurePa=.5*density*max(0,s.vel)**2
+  // Additional effective lift/drag areas in m². Low Drag cuts drag for faster
+  // acceleration & top speed; High Downforce raises cornering load & aero drag.
   const blade=ride.wingStroke*travel,brake=ride.wingBrake*travel
-  const spoilerBoost=mode===1?.45:mode===2?1.65:1
-  const aeroUp=s.aeroMult||1
+  const spoilerBoost=mode===1?.45:mode===2?1.85:1
+  const trimDrag=mode===1?-.048:mode===2?.125:0
   ride.wingDownN=pressurePa*(.128*blade+.308*brake)*spoilerBoost*aeroUp
-  ride.wingDragN=pressurePa*(.018*blade+.051*brake+.049*brake*brake)*(mode===1?.6:mode===2?1.28:1)
+  ride.wingDragN=pressurePa*((.018*blade+.051*brake+.049*brake*brake)*(mode===1?.55:mode===2?1.45:1)+trimDrag)
 }

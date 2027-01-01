@@ -192,13 +192,17 @@ function solve(a,b,{nx,ny,depth,x,y},railSide,rails,station){
     }else{
       b.s.delay=max(b.s.delay,clamp(otherDeltaV*.059,.21,1.72))
       b.s.brake=1
+      if(otherDeltaV>=4.5)b.s.damagedStop=true
     }
     if(otherDeltaV>=WRECK_DELTA_V)b.s.wrecked=true
   }
   if(rails&&railSide)rails.strike(station,railSide,deltaV,speed,scrape,a.s.railPaint)
   if(!a.isPlayer){
     if(a.s.ride)a.s.delay=max(a.s.delay,1.14*smooth(2.65,13.2,deltaV))
-    else if(b||deltaV>.58)a.s.delay=max(a.s.delay,.29)
+    else{
+      if(b||deltaV>.58)a.s.delay=max(a.s.delay,.29)
+      if(deltaV>=4.5)a.s.damagedStop=true
+    }
     if(deltaV>=WRECK_DELTA_V)a.s.wrecked=true
     if(recordA||recordB){
       const dx=b?nx*depth*.5:0,dy=b?ny*depth*.5:0

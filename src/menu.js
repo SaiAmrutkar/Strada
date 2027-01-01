@@ -13,7 +13,7 @@ import {designOptions,designFor,raceNumbers} from './livery.js'
 import {weatherNames} from './climate.js'
 import {tracks} from './audio.js'
 import {prettyKey, DEFAULT_KEYBINDS} from './input.js'
-import {ACHIEVEMENTS, DAILY_CHALLENGES, INTERIOR_TRIMS, NITRO_FLAMES, SPOILER_MODES, ENGINE_MODES, UPGRADE_COSTS, UPGRADE_SECTIONS} from './progress.js'
+import {ACHIEVEMENTS, DAILY_CHALLENGES, DRIVER_PORTRAITS, INTERIOR_TRIMS, NITRO_FLAMES, SPOILER_MODES, ENGINE_MODES, UPGRADE_COSTS, UPGRADE_SECTIONS} from './progress.js'
 const PART_ORBITS = {
   full:       { azimuth: .759, pitch: .205, radius: 7.78, height: .66, fov: 37, shift: .193, garage: true },
   engine:     { azimuth: .45,  pitch: .28,  radius: 4.6,  height: .76, fov: 36, shift: .20,  garage: true },
@@ -93,8 +93,21 @@ export class Menu {
     this.app=app
     this.root=$('overlay')
     this.index=0;this.page='';this.history=[];this.group=0
-    this.root.addEventListener('input',e=>adjustVolume(this,e.target,false))
-    this.root.addEventListener('change',e=>adjustVolume(this,e.target,true))
+    this.root.addEventListener('input',e=>{
+      if(e.target.id==='customPaintPick'){
+        const hex=e.target.value
+        if(/^#[0-9a-f]{6}$/i.test(hex)){
+          this.app.prefs.paints[this.app.state.carId]=hex.toLowerCase()
+          this.app.setPaint()
+        }
+        return
+      }
+      adjustVolume(this,e.target,false)
+    })
+    this.root.addEventListener('change',e=>{
+      if(e.target.id==='customPaintPick'){this.build();return}
+      adjustVolume(this,e.target,true)
+    })
     this.root.addEventListener('keydown',e=>{
       // The global bindings ignore inputs so arrow keys operate the slider.
       if(e.target.type==='range'&&e.key==='Escape'){
@@ -269,8 +282,11 @@ export class Menu {
         ? prog.friends.map(f=>'<div class="friendRow"><span><b>'+esc(f.name)+'</b> <small>'+esc(f.code)+'</small></span><button class="mpKick" data-action="rm-friend-'+esc(f.code)+'">Remove</button></div>').join('')
         : '<div><span>No friends added yet</span><b>—</b></div>'
       const gBtn=prog.googleUser
-        ? '<div class="mpKeyBadge">'+icon('check',16)+'<span>Signed in: '+esc(prog.googleUser.email)+'</span></div>'
-        : row('google-signin','Sign in with Google (Cloud Setup)','duoKey')
+        ? '<div class="mpKeyBadge">'+icon('check',16)+'<span>'+esc(prog.googleUser.provider||'Email')+': '+esc(prog.googleUser.email)+'</span><button data-action="email-signout">Sign out</button></div>'
+        : '<label for="gmailIn" class="driveTag">Sign in with Gmail / Email</label>'+
+          '<input id="gmailIn" class="mpInput" type="email" maxlength="80" placeholder="you@gmail.com" autocomplete="email">'+
+          '<input id="gmailNameIn" class="mpInput" maxlength="20" placeholder="Display name (optional)">'+
+          row('google-signin','Sign in with Gmail','duoKey')
       body='<div class="stack lobbyBody">'+
         gBtn+
         '<p class="driveNote">Your Friend Code: <b>'+esc(prog.friendCode)+'</b> (share this so friends can filter Leaderboards together!)</p>'+
@@ -325,6 +341,9 @@ export class Menu {
       const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
       body='<div class="stack lobbyBody">'+
         stats([['Driver Level','Lv '+xp.lv+' ('+xp.cur+'/'+xp.need+' XP)'],['Strada Coins',prog.coins+' ◉'],['Distance driven',prog.totalKm.toFixed(1)+' km'],['Top speed',prog.topSpeed+' km/h'],['Friend Code',esc(prog.friendCode)],['Number plate',esc(prog.plate)],['Interior trim',INTERIOR_TRIMS[prog.interior]]])+
+        '<div class="kicker">Driver Portrait</div><div class="avatarGrid">'+
+        DRIVER_PORTRAITS.map((av,i)=>'<button type="button" class="avatarOpt'+(i===(prog.avatar||0)?' on':'')+'" data-action="avatar-'+i+'"><span class="avatarOrb" style="background:'+av.bg+'">'+av.glyph+'</span><span>'+av.name+'</span></button>').join('')+
+        '</div>'+
         '<label for="plateInput" class="driveTag">Custom Number Plate</label>'+
         '<input id="plateInput" class="mpInput" maxlength="8" placeholder="STRADA" value="'+esc(prog.plate)+'">'+
         row('save-plate','Save Plate','check')+
@@ -375,6 +394,9 @@ export class Menu {
     }
     if(this.page==='garage'){
       const paint=p.paints[s.carId]
+      const isHex=typeof paint==='string'
+      const paintName=isHex?'Custom '+paint.toUpperCase():colours[paint][0]
+      const paintHex=isHex?paint:colours[paint][1]
       const prog=this.app.progress
       const up=prog.carUpgrades(s.carId)
       const pips=lv=>'●'.repeat(lv)+'○'.repeat(5-lv)
@@ -387,17 +409,22 @@ export class Menu {
        stats([['Power',Math.round(car.power*prog.engineMult(s.carId))+' hp'],['Grip',Math.round(prog.tyreMult(s.carId)*100)+'%'],['Brakes',Math.round(prog.brakeMult(s.carId)*100)+'%'],['Spoiler',SPOILER_MODES[p.spoiler||0]],['Top speed',Math.round(car.speed*prog.engineMult(s.carId)*(p.imperial?.621371:1))+(p.imperial?' mph':' km/h')]])+
        '<div class="kicker">Performance Tuning (Each Section Lv 0–5)</div>'+upgradeRows+
        adjust('flame-color','Nitro Flame','<i class="flameSwatch" style="background:'+NITRO_FLAMES[prog.data.flameColor||0].css+'"></i>'+NITRO_FLAMES[prog.data.flameColor||0].name,'chequers')+
-       '<div class="kicker">'+colours[paint][0]+'</div><div class="swatches">'+colours.map(([label,hex],i)=>'<button data-action="paint-'+i+'" aria-label="'+label+'" title="'+label+'" class="swatch '+(i===paint?'on':'')+'" style="--color:'+hex+'"></button>').join('')+'</div>'+
+       '<div class="kicker">'+paintName+'</div><div class="swatches">'+colours.map(([label,hex],i)=>'<button data-action="paint-'+i+'" aria-label="'+label+'" title="'+label+'" class="swatch '+(i===paint?'on':'')+'" style="--color:'+hex+'"></button>').join('')+'</div>'+
+       '<label class="colorPickRow"><span>Custom Paint Colour</span><input id="customPaintPick" type="color" value="'+paintHex+'" aria-label="Pick custom paint colour"></label>'+
        lineup.map((v,i)=>row('car-'+i,v.name,'#0'+(i+1),s.carId===i?icon('check'):'')).join('')+
        row('workshop','Paint, Livery & Wheels','tune',icon('arrow',15))+'</div>'
       footer=hints(['decrease','Paint','←'],['increase','Paint','→'],['front','Rotate','C'],['back','Done','Esc'])
     }
     if(this.page==='workshop'){
       const paint=p.paints[s.carId]
+      const isHex=typeof paint==='string'
+      const paintName=isHex?'Custom '+paint.toUpperCase():colours[paint][0]
+      const paintHex=isHex?paint:colours[paint][1]
       const order=p.designs[s.carId]
-      body='<div class="stack"><div class="kicker">Verona &nbsp; / &nbsp; '+car.name+'</div><div class="subhead">'+colours[paint][0]+(order[0]===2?' &nbsp; Nº '+raceNumbers[s.carId]:'')+'</div>'+
+      body='<div class="stack"><div class="kicker">Verona &nbsp; / &nbsp; '+car.name+'</div><div class="subhead">'+paintName+(order[0]===2?' &nbsp; Nº '+raceNumbers[s.carId]:'')+'</div>'+
         '<div class="swatches">'+colours.map(([label,hex],i)=>'<button data-action="paint-'+i+'" aria-label="'+label+'" title="'+label+'" class="swatch '+(i===paint?'on':'')+'" style="--color:'+hex+'"></button>').join('')+'</div>'+
-        adjust('repaint','Colour',colours[paint][0])+
+        '<label class="colorPickRow"><span>Custom Paint Colour</span><input id="customPaintPick" type="color" value="'+paintHex+'" aria-label="Pick custom paint colour"></label>'+
+        adjust('repaint','Colour',paintName)+
         designOptions.map((choices,i)=>adjust('order-'+i,['Livery','Finish','Wheels'][i],choices[order[i]])).join('')+
         row('factory','Restore original','restart')+'</div>'
       footer=hints(['decrease','Prev','←'],['increase','Next','→'],['front','Rotate','C'],['back','Done','Esc'])
@@ -621,8 +648,28 @@ export class Menu {
       this.build()
       return
     }
+    if(name.startsWith('avatar-')){
+      app.progress.setAvatar(Number(name.slice(7))||0)
+      app.audio.cue('tap')
+      this.build()
+      return
+    }
+    if(name==='email-signout'){
+      app.progress.signOutEmail()
+      app.hud.toast('Signed out.',1.8)
+      app.audio.cue('back')
+      this.build()
+      return
+    }
     if(name==='google-signin'){
-      app.hud.toast('Add Firebase Auth keys to enable live Google Sign-In',4)
+      const email=document.getElementById('gmailIn')?.value||''
+      const gname=document.getElementById('gmailNameIn')?.value||''
+      const res=app.progress.signInEmail(email,gname)
+      if(!res.ok){app.hud.toast(res.error,2.8);return}
+      if(res.user.name&&app.mp)app.mp.name=res.user.name
+      app.hud.toast('Signed in as '+res.user.email+' ('+res.user.provider+')',2.6)
+      app.audio.cue('confirm')
+      this.build()
       return
     }
     if(name==='lb-global'||name==='lb-friends'||name==='lb-solo'){
@@ -683,7 +730,8 @@ export class Menu {
     if(name==='increase'||name==='decrease'){
       const right=name==='increase'
       if(this.page==='garage'){
-        this.act('paint-'+((p.paints[s.carId]+colours.length+(right?1:-1))%colours.length))
+        const cur=typeof p.paints[s.carId]==='number'?p.paints[s.carId]:0
+        this.act('paint-'+((cur+colours.length+(right?1:-1))%colours.length))
       }else if(this.page==='photo'){
         this.orbit.azimuth+=right?.139:-.139;limitView(this.orbit);app.invalidate()
       }else if(this.page==='lobby'&&['duo-car','duo-sector'].includes(this.items[this.index]?.dataset.action))this.act('select',right?1:-1)
@@ -759,7 +807,8 @@ export class Menu {
         p.designs[id]=designFor()
         p.paints[id]=lineup[id].tint
       }else if(name==='repaint'){
-        p.paints[id]=(p.paints[id]+step+colours.length)%colours.length
+        const cur=typeof p.paints[id]==='number'?p.paints[id]:0
+        p.paints[id]=(cur+step+colours.length)%colours.length
       }else{
         const slot=Number(name.slice(6)),n=designOptions[slot].length
         p.designs[id][slot]=(p.designs[id][slot]+step+n)%n

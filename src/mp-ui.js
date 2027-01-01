@@ -8,6 +8,7 @@ import { sections, STAGE, LENGTH, clamp, roadPoint } from './route.js'
 import { lineup } from './motor.js'
 import { weatherNames } from './climate.js'
 import { icon } from './icons.js'
+import { DRIVER_PORTRAITS } from './progress.js'
 import { Vector3 } from 'three'
 
 const SKY_NAMES = ['Journey', 'Afternoon', 'Sunset']
@@ -732,9 +733,10 @@ export class MultiplayerController {
       const coins = prog?.data?.coins ?? 0
       const gUser = prog?.data?.googleUser
       const badgeTxt = gUser ? esc(gUser.name) : esc(this.name || 'Driver')
+      const av = DRIVER_PORTRAITS[prog?.data?.avatar || 0] || DRIVER_PORTRAITS[0]
       const topBar = `<header class="hubTopBar" aria-label="Player status">` +
         `<button class="hubProfileChip" data-action="profile" title="Profile & Badges">` +
-        `<span class="hubAvatar">${badgeTxt.slice(0, 1).toUpperCase()}</span>` +
+        `<span class="hubAvatar" style="background:${av.bg}">${av.glyph}</span>` +
         `<span class="hubMeta"><strong>${badgeTxt}</strong><small>LV ${xp.lv}<i class="hubXp"><b style="width:${xp.pct}%"></b></i><b>${coins} ◉</b></small></span>` +
         `</button>` +
         `<div class="hubTopRight">` +

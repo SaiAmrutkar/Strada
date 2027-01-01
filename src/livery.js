@@ -2,7 +2,7 @@
 // in metres in the car's undeformed Blender coordinates. No decal textures.
 export const liveries=['Plain','Twin stripe','Targa','Tricolore']
 export const finishes=['Gloss','Satin','Pearl']
-export const rims=['Factory','Silver','Bronze','Graphite']
+export const rims=['Factory','Silver','Bronze','Graphite','Satin Gold','Chrome','Obsidian']
 export const designOptions=[liveries,finishes,rims]
 export const raceNumbers=['24','68','82']
 // Indexed by the starting slot, never by the live running order. The
@@ -25,12 +25,18 @@ export function designFor(saved){
   })
 }
 export function normalizedPaint(colours,i,value){
+  if(typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value))return value.toLowerCase()
   return Number.isInteger(value)&&value>=0&&value<colours.length?value:i
 }
 export const liveryShader=/*glsl*/`
 uniform vec4 coachFinish;
 vec3 forgedRim(float tone){
-  return tone<1.5?vec3(.438,.447,.457):tone<2.5?vec3(.517,.309,.137):vec3(.069,.073,.079);
+  if(tone<1.5)return vec3(.438,.447,.457);
+  if(tone<2.5)return vec3(.517,.309,.137);
+  if(tone<3.5)return vec3(.069,.073,.079);
+  if(tone<4.5)return vec3(.72,.52,.16);
+  if(tone<5.5)return vec3(.82,.84,.87);
+  return vec3(.022,.024,.028);
 }
 float inkBand(float d,float mid,float halfWidth,float aa){
   return 1.-smoothstep(halfWidth-aa,halfWidth+aa,abs(d-mid));

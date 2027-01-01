@@ -287,11 +287,14 @@ export class AudioDirector{
   }
   perspective(camera){
     const inside=camera===4
-    if(this.inside===inside)return
     this.inside=inside
     const t=this.ac.currentTime
-    move(this.body.gain,inside?2.36:0,t,.064)
-    move(this.glass.gain,inside?-8.1:0,t,.064)
+    const mode=this.curMode??1
+    // Eco = peaceful warm hush, Sport = neutral, Race = raw open-exhaust bark!
+    const bodyAdd=mode===0?-1.5:mode===2?3.6:0
+    const glassAdd=mode===0?-8.5:mode===2?4.2:0
+    move(this.body.gain,(inside?2.36:0)+bodyAdd,t,.09)
+    move(this.glass.gain,(inside?-8.1:0)+glassAdd,t,.09)
   }
   apply(){
     if(!this.ac)return
@@ -390,10 +393,13 @@ export class AudioDirector{
     const prev=state.d,before=state.time
     const packet=state.sample(s,camera)
     if(!this.motorActive||this.ac.state!=='running')return
-    const engGain=s.engineOn===false?0:(s.boostActive?.96:.81)
+    const mode=s.engineMode??1
+    this.curMode=mode
+    const baseGain=mode===0?.44:mode===2?1.06:.81
+    const engGain=s.engineOn===false?0:(baseGain+(s.boostActive?.16:0))
     if(this._engGain!==engGain){
       this._engGain=engGain
-      move(this.engine.gain,engGain,this.ac.currentTime,.08)
+      move(this.engine.gain,engGain,this.ac.currentTime,.09)
     }
     this.perspective(camera)
     this.cues.tailSpeed(this.cutaway?impactRate(s):1)

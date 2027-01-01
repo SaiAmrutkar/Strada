@@ -19,6 +19,8 @@ export const lineup = [
 export const colours=[
   ['Titanium','#626a76'],['Vermilion','#ab1e0a'],['Giallo','#f2a218'],['Alpine','#0e5148'],
   ['Porcelain','#d6d3cc'],['Midnight','#15191f'],['Riviera','#184e8a'],['Barolo','#6f1223'],
+  ['Nardo Slate','#7a8189'],['Rosso Corsa','#c91518'],['Papaya Spark','#f06a14'],['Viola Parsifal','#4b1d78'],
+  ['British Green','#0d3828'],['Ice Silver','#b8c4cf'],
 ]
 export function paint(p){
   const rgb=typeof p==='string'?p:colours[p][1]
@@ -157,7 +159,7 @@ void main(){
     &&vLocal.y>=plateBounds.x&&vLocal.y<=plateBounds.y&&(m==3||m==11||m==12||m==13);
   if(onCustomPlate){
     vec2 pUv=vec2((vLocal.x+.255)/.51,(vLocal.y-plateBounds.x)/(plateBounds.y-plateBounds.x));
-    base=texture2D(plateTex,pUv).rgb;
+    base=texture2D(plateTex,pUv,-0.55).rgb;
     matte=.38;metal=.14;clear=.30;
   }
 #endif

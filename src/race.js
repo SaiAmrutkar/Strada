@@ -244,7 +244,8 @@ function navigate(t,dt,noRepair=false){
     }
   }
   const lost=abs(t.yaw)>.42||abs(t.sideVel)>3.42
-  const want=lost?min(8.9,t.targetSpeed):t.targetSpeed
+  const dmgCap=noRepair&&(t.engineDamage||0)>.3?max(6,t.targetSpeed*(1-min(.7,(t.engineDamage||0)))):t.targetSpeed
+  const want=lost?min(8.9,dmgCap):dmgCap
   const deficit=want-u
   const waiting=t.time<t.reaction||t.delay>0||t.wrecked
   input.turn=clamp((t.lane-t.l)*.466-t.lat*.108,-.963,.963)

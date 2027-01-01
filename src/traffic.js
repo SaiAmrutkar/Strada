@@ -56,7 +56,7 @@ function maintain(s){
   let north=-Infinity,south=-Infinity,tail=Infinity
   for(let i=list.length-1;i>=0;i--){
     const t=list[i],gap=t.d-s.d
-    const limitBack=s.npcNoRepair&&t.wrecked?1500:behind
+    const limitBack=s.npcNoRepair&&(t.wrecked||t.damagedStop)?1500:behind
     if(!t.active||gap>ahead+45||gap< -limitBack){
       t.active=false
       list.splice(i,1)
@@ -217,9 +217,9 @@ function moveCar(t,dt,noRepair=false){
   const ref=t.sign
   const cfg=setup[t.id]
   if(t.wrecked||t.delay>0){
-    // Option: disable NPC auto-recovery when prefs.npcNoRepair is enabled
-    // (only freeze wrecked or heavily damaged cars, not harmless fender-benders).
-    if(!noRepair||(!t.wrecked&&(t.engineDamage||0)<.15))t.delay=max(0,t.delay-dt)
+    // Option: disable NPC auto-recovery when prefs.npcNoRepair is enabled.
+    // Any real impact (wrecked, damagedStop, or >=6% engine damage) keeps the NPC disabled.
+    if(!noRepair||(!t.wrecked&&!t.damagedStop&&(t.engineDamage||0)<.06))t.delay=max(0,t.delay-dt)
     t.brake=1
     t.throttle=0
     t.pitch=damp(t.pitch,abs(u)>2?-.023:0,7.1,dt)

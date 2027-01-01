@@ -102,7 +102,8 @@ function powertrain(s,cfg,dt){
   // Strong, unmistakable Nitro kick adds pure longitudinal force without distorting throttle or gears!
   const boostForce=s.boostActive&&!back&&!s.wrecked?10.5*(s.turboMult||1)*smooth(s.car.speed+58,s.car.speed+28,s.kmh):0
   const demand=baseDemand+boostForce
-  const drag=power/(s.car.speed/3.6)**3*speed*speed*.89+s.ride.wingDragN/s.car.weight
+  const spoilerDrag=s.spoilerMode===1?.86:s.spoilerMode===2?1.22:1
+  const drag=power/(s.car.speed/3.6)**3*speed*speed*.89*spoilerDrag+s.ride.wingDragN/s.car.weight
   const rolling=.129+.005*speed+s.ride.drag
   // A loaded steel rail or rubbed sidewall consumes power while contact
   // lasts. Distorted panels continue to add drag until the car is repaired.

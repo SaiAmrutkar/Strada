@@ -443,26 +443,27 @@ export class Renderer {
     if(!this.boostRig){
       const rig=new T.Group()
       rig.name='Volumetric Nitro Jets'
-      // Fixed CylinderGeometry(rTop, rBottom, h): nozzle at z=0 (uv.y=0) is tight rBottom,
-      // tapering cleanly to razor tip rTop at z=+h (uv.y=1)!
-      const plumeGeo=new T.CylinderGeometry(.012,.058,1.95,18,28,true)
-      plumeGeo.translate(0,.975,0)
+      // Realistic tight cylindrical-conical jet emerging from DEEP INSIDE the dark exhaust barrel
+      // rBottom = bore radius at z=0 (uv.y=0), tapering cleanly to razor tip rTop at z=+h (uv.y=1)
+      const plumeGeo=new T.CylinderGeometry(.008,.048,1.65,18,28,true)
+      plumeGeo.translate(0,.825,0)
       plumeGeo.rotateX(Math.PI/2)
       // Tight incandescent inner Mach-shock spear
-      const innerGeo=new T.CylinderGeometry(.004,.036,1.18,14,20,true)
-      innerGeo.translate(0,.59,0)
+      const innerGeo=new T.CylinderGeometry(.003,.030,1.02,14,20,true)
+      innerGeo.translate(0,.51,0)
       innerGeo.rotateX(Math.PI/2)
-      // Hot radial flare disc right at the exhaust bore mouth
-      const glowGeo=new T.CircleGeometry(.074,18)
-      glowGeo.translate(0,0,.018)
+      // Subtle mouth glow recessed slightly INSIDE the pipe lip (zero floating gap!)
+      const glowGeo=new T.CircleGeometry(.052,18)
+      glowGeo.translate(0,0,.028)
       // Road-aligned wet-asphalt reflection bounce quad (parented to car, NOT car.shell!)
-      const bounceGeo=new T.PlaneGeometry(2.6,3.4)
+      const bounceGeo=new T.PlaneGeometry(2.3,3.0)
       bounceGeo.rotateX(-Math.PI/2)
-      bounceGeo.translate(0,.028,3.45)
+      bounceGeo.translate(0,.028,3.25)
 
       const uniforms={
         uTime:{value:0},
         uFade:{value:0},
+        uStyle:{value:0}, // 0=Corsa twin-turbo, 1=Falco V10 lance, 2=Strale retro quad pop
         uColA:{value:new T.Color(0xff8c1a)}, // blazing orange nozzle core
         uColMid:{value:new T.Color(0x2f88ff)}, // electric blue plasma mid
         uColB:{value:new T.Color(0xa03bff)}, // deep vibrant purple tail
@@ -474,21 +475,22 @@ export class Renderer {
         blending:T.AdditiveBlending,
         side:T.DoubleSide,
         vertexShader:`
-          uniform float uTime, uFade;
+          uniform float uTime, uFade, uStyle;
           varying vec2 vUv;
           void main(){
             vUv = uv;
             float t = uv.y;
             vec3 p = position;
-            // Natural supersonic exhaust expansion barrel just outside the nozzle, then smooth taper
-            float expand = 1.0 + 0.34 * sin(min(1.0, t * 2.4) * 3.14159265) * (1.0 - t * 0.5);
-            float taper = mix(1.0, 0.22, smoothstep(0.55, 1.0, t));
+            // Tight bore hug at t=0, subtle supersonic barrel per car character
+            float swell = uStyle > 1.5 ? 0.16 : uStyle > 0.5 ? 0.08 : 0.14;
+            float expand = 1.0 + swell * sin(min(1.0, t * 2.2) * 3.14159265) * (1.0 - t * 0.55);
+            float taper = mix(1.0, 0.24, smoothstep(0.50, 1.0, t));
             p.xy *= expand * taper;
-            // Fluid living gas flutter increasing along tail
             float swirl = vUv.x * 6.2831853;
-            p.x += sin(t * 20.0 - uTime * 48.0 + swirl) * t * 0.022;
-            p.y += cos(t * 17.0 - uTime * 42.0 + swirl) * t * 0.018;
-            p.z *= mix(0.28, 1.0 + 0.08 * sin(uTime * 64.0), uFade);
+            float turb = uStyle > 1.5 ? 0.024 : 0.014;
+            p.x += sin(t * 20.0 - uTime * (uStyle > 1.5 ? 58.0 : 46.0) + swirl) * t * turb;
+            p.y += cos(t * 17.0 - uTime * 42.0 + swirl) * t * turb * 0.8;
+            p.z *= mix(0.28, 1.0 + (uStyle > 1.5 ? 0.14 : 0.06) * sin(uTime * (uStyle > 1.5 ? 82.0 : 64.0)), uFade);
             gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
           }
         `,
@@ -623,15 +625,16 @@ export class Renderer {
     }
 
     const br=this.boostRig
-    // Exact verified pipe coordinates from art/coachwork.py & public/models/{0,1,2}.car
+    // Seated DEEP INSIDE each real exhaust barrel so there is ZERO gap at the chrome lip!
     const pipeSets=[
-      // Car 0 (Corsa 6S): wide oval twin bezels
-      [[-.544,.207,2.256,1.35,.88,1],[.544,.207,2.256,1.35,.88,1]],
-      // Car 1 (Falco R): high rear twin pipes (was 4.2 cm too low!)
-      [[-.484,.474,2.364,1.12,1.02,1],[.484,.474,2.364,1.12,1.02,1]],
-      // Car 2 (Strale 82): QUAD round tailpipes!
-      [[-.577,.195,2.176,.74,.74,.86],[-.459,.195,2.181,.74,.74,.86],[.459,.195,2.181,.74,.74,.86],[.577,.195,2.176,.74,.74,.86]],
+      // Car 0 (Corsa 6S): twin-turbo wide oval bezels (recessed inward 6.5 cm)
+      [[-.544,.207,2.192,1.16,.76,.96],[.544,.207,2.192,1.16,.76,.96]],
+      // Car 1 (Falco R): NA V10 high rear cannons — longer razor-sharp supersonic lances!
+      [[-.484,.474,2.290,.92,.92,1.18],[.484,.474,2.290,.92,.92,1.18]],
+      // Car 2 (Strale 82): QUAD staggered turbo V6 tailpipes — punchy rally pops!
+      [[-.577,.195,2.118,.64,.64,.82],[-.459,.195,2.122,.64,.64,.82],[.459,.195,2.122,.64,.64,.82],[.577,.195,2.118,.64,.64,.82]],
     ]
+    br.uniforms.uStyle.value=id
     const set=pipeSets[id]||pipeSets[0]
     for(let i=0;i<br.nozzles.length;i++){
       const g=br.nozzles[i],cfg=set[i]

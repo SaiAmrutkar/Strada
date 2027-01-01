@@ -14,6 +14,16 @@ export const UPGRADE_SECTIONS = [
   { key: 'turbo', label: 'Turbo / Nitro', stat: 'Boost Power & Refill', icon: 'chequers' },
 ]
 export const INTERIOR_TRIMS = ['Classic Black', 'Saddle Tan', 'Carbon Slate', 'Alcantara Gold']
+export const DRIVER_PORTRAITS = [
+  { name: 'Carbon',  glyph: '◈', bg: 'linear-gradient(135deg,#2a323b,#0c1015)' },
+  { name: 'Monza',   glyph: '▲', bg: 'linear-gradient(135deg,#c91518,#4a090d)' },
+  { name: 'Gold',    glyph: '★', bg: 'linear-gradient(135deg,#f2a218,#7a4706)' },
+  { name: 'Alpine',  glyph: '◆', bg: 'linear-gradient(135deg,#12806e,#072c26)' },
+  { name: 'Riviera', glyph: '●', bg: 'linear-gradient(135deg,#206bc4,#0c2240)' },
+  { name: 'Viola',   glyph: '✦', bg: 'linear-gradient(135deg,#7d38c7,#291042)' },
+  { name: 'Sunset',  glyph: '⬢', bg: 'linear-gradient(135deg,#f06a14,#6b1e10)' },
+  { name: 'Silver',  glyph: 'V', bg: 'linear-gradient(135deg,#b8c4cf,#3a4652)' },
+]
 export const SPOILER_MODES = ['Auto', 'Low Drag', 'High Downforce']
 export const ENGINE_MODES = ['Eco', 'Sport', 'Race']
 export const NITRO_FLAMES = [
@@ -81,6 +91,7 @@ function defaultData() {
     plate: 'STRADA',
     interior: 0,
     flameColor: 0,
+    avatar: 0,
     friendCode: makeFriendCode(),
     friends: [], // [{ code, name }]
     googleUser: null, // { name, email, photo } when Firebase Auth is configured
@@ -126,6 +137,7 @@ export class Progress {
         plate: typeof raw.plate === 'string' ? raw.plate.replace(/[^A-Z0-9 -]/gi, '').toUpperCase().slice(0, 8) || 'STRADA' : 'STRADA',
         interior: Number.isInteger(raw.interior) && raw.interior >= 0 && raw.interior < INTERIOR_TRIMS.length ? raw.interior : 0,
         flameColor: Number.isInteger(raw.flameColor) && raw.flameColor >= 0 && raw.flameColor < NITRO_FLAMES.length ? raw.flameColor : 0,
+        avatar: Number.isInteger(raw.avatar) && raw.avatar >= 0 && raw.avatar < DRIVER_PORTRAITS.length ? raw.avatar : 0,
         friendCode: typeof raw.friendCode === 'string' && /^STR-[A-Z0-9]{4}$/.test(raw.friendCode) ? raw.friendCode : base.friendCode,
         friends: Array.isArray(raw.friends)
           ? raw.friends.filter(f => f && typeof f.code === 'string' && typeof f.name === 'string').slice(0, 50)
@@ -213,6 +225,29 @@ export class Progress {
 
   setFlameColor(idx) {
     this.data.flameColor = ((idx % NITRO_FLAMES.length) + NITRO_FLAMES.length) % NITRO_FLAMES.length
+    this.save()
+  }
+
+  setAvatar(idx) {
+    this.data.avatar = ((idx % DRIVER_PORTRAITS.length) + DRIVER_PORTRAITS.length) % DRIVER_PORTRAITS.length
+    this.save()
+  }
+
+  signInEmail(emailRaw, nameRaw) {
+    const email = String(emailRaw || '').trim().toLowerCase()
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return { ok: false, error: 'Enter a valid Gmail or email address.' }
+    }
+    const localPart = email.split('@')[0].replace(/[._-]+/g, ' ').trim()
+    const cleanName = String(nameRaw || localPart || 'Driver').replace(/[<>&"'`]/g, '').trim().slice(0, 20) || 'Driver'
+    const provider = /@gmail\.com$/i.test(email) ? 'Gmail' : 'Email'
+    this.data.googleUser = { email, name: cleanName, provider, signedInAt: new Date().toISOString().slice(0, 10) }
+    this.save()
+    return { ok: true, user: this.data.googleUser }
+  }
+
+  signOutEmail() {
+    this.data.googleUser = null
     this.save()
   }
 
